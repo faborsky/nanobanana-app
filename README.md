@@ -1,46 +1,51 @@
 # Nanobanana
 
-CLI na generování obrázků modely **Nano Banana** od Googlu: **Nano Banana 2.1** (výchozí), **Nano Banana Pro** a **Nano Banana 2 Lite**. Jeden obrázek nebo celá dávka, vizuální reference, analýza obrázku. Navržené tak, aby to zvládl řídit člověk i AI agent typu Claude Code.
+**🇬🇧 English** · [🇨🇿 Čeština](README.cs.md) · [🇪🇸 Español](i18n/README.es.md) · [🇧🇷 Português](i18n/README.pt-BR.md) · [🇩🇪 Deutsch](i18n/README.de.md) · [🇫🇷 Français](i18n/README.fr.md) · [🇨🇳 简体中文](i18n/README.zh-CN.md) · [🇯🇵 日本語](i18n/README.ja.md) · [🇸🇪 Svenska](i18n/README.sv.md) · [🇳🇴 Norsk](i18n/README.nb.md) · [🇩🇰 Dansk](i18n/README.da.md)
 
-Součástí je **[skill pro Claude Code](skill/INSTALL.md)**, takže tvůj agent zná ceny, formáty, pravidla promptování a to, co model umí a co ne.
+A CLI for generating images with Google's **Nano Banana** models: **Nano Banana 2.1** (default), **Nano Banana Pro** and **Nano Banana 2 Lite**. Single images or whole batches, visual references, image analysis. Built so that both a person and an AI agent like Claude Code can drive it.
+
+It ships with a **[Claude Code skill](skill/INSTALL.md)**, so your agent knows the prices, formats, prompting rules and what the model can and can't do.
+
+Author: [Jindřich Fáborský](https://www.faborsky.com)
 
 ```bash
 ./run.sh generate "A weathered fisherman mending nets on a wooden dock at golden hour, warm rim light catching the salt spray, documentary photography" -a 16:9 -r 2K
 ```
 
-- **Výběr modelu jedním přepínačem** (`-m 2.1` / `pro` / `lite`), včetně panoramat `8:1` a `4:1` na 2.1.
-- **Skutečná cena každého obrázku**, spočítaná z tokenů, které Google opravdu naúčtoval.
-- **Strojově čitelný `--json`** na stdout, výstup pro člověka na stderr.
-- **Opakuje jen to, co má smysl opakovat:** rate limity a chyby serveru, s exponenciálním backoffem a jitterem. Špatný prompt spadne hned, místo aby třikrát pálil kvótu.
-- **Dávkové úlohy z JSON souboru**, k tomu offline `validate` jako dry run zdarma.
+- **Pick the model with one flag** (`-m 2.1` / `pro` / `lite`), including `8:1` and `4:1` panoramas on 2.1.
+- **The real cost of every image**, calculated from the tokens Google billed.
+- **Machine-readable `--json`** on stdout, human output on stderr.
+- **Retries only what's worth retrying:** rate limits and server errors, with exponential backoff and jitter. A bad prompt fails immediately instead of burning quota three times.
+- **Batch jobs from a JSON file**, plus an offline `validate` as a free dry run.
 
 > [!TIP]
-> **Appka je zdarma a je tvoje.** Naklonuj si ji, používej ji, přestav si ji po svém.
+> **The app is free and it's yours.** Clone it, use it, rebuild it your way.
 >
-> Nevíš, jak ji rozjet? Nebo chceš AI v marketingu používat systematicky: řídit z jednoho místa všechny kanály, automatizovat rutinu, postavit si vlastní znalostní bázi a vibe codovat si nástroje na míru své firmě? To učím v kurzu **[AI First](https://aifirst.cz)**. Tahle appka je v něm vysvětlená i s tím, jak si postavit vlastní.
+> Want to build tools like this for your own marketing? That's what I teach: **[faborsky.com](https://www.faborsky.com)**.
 
 ---
 
-## Obsah
+## Contents
 
-- [Instalace](#instalace)
-- [Příkazy](#příkazy)
-- [Parametry](#parametry)
-- [Ceny](#ceny)
-- [Formát souboru s dávkou](#formát-souboru-s-dávkou)
-- [Výstup v JSON](#výstup-v-json)
-- [Referenční obrázky](#referenční-obrázky)
-- [Jak psát prompty](#jak-psát-prompty)
-- [Rate limity a spolehlivost](#rate-limity-a-spolehlivost)
-- [Skill pro Claude Code](#skill-pro-claude-code)
-- [Vývoj](#vývoj)
-- [Když něco nefunguje](#když-něco-nefunguje)
+- [Installation](#installation)
+- [Commands](#commands)
+- [Parameters](#parameters)
+- [Pricing](#pricing)
+- [Batch file format](#batch-file-format)
+- [JSON output](#json-output)
+- [Reference images](#reference-images)
+- [Prompting guide](#prompting-guide)
+- [Rate limits and reliability](#rate-limits-and-reliability)
+- [Claude Code skill](#claude-code-skill)
+- [Development](#development)
+- [Troubleshooting](#troubleshooting)
+- [Author](#author)
 
 ---
 
-## Instalace
+## Installation
 
-**Co potřebuješ:** Python 3.11+ a API klíč ke Gemini.
+**What you need:** Python 3.11+ and a Gemini API key.
 
 ```bash
 git clone https://github.com/faborsky/nanobanana-app.git
@@ -48,24 +53,24 @@ cd nanobanana-app
 ./setup.sh
 ```
 
-`setup.sh` najde vhodný Python (3.11+), vytvoří `.venv` a nainstaluje balíček.
+`setup.sh` finds a suitable Python (3.11+), creates `.venv` and installs the package.
 
-Pak přidej svůj API klíč:
+Then add your API key:
 
 ```bash
 cp .env.example .env
-# otevři .env a vlož do něj klíč
+# open .env and paste in your key
 ```
 
 ```
 GEMINI_API_KEY=your-api-key-here
 ```
 
-Klíč získáš na **[aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)**. Generování obrázků je **placená funkce**, takže projekt v Google Cloudu, ke kterému klíč patří, musí mít zapnuté fakturování.
+Get a key at **[aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)**. Image generation is a **paid feature**, so the Google Cloud project the key belongs to must have billing enabled.
 
-> `.env` je v gitignore. Klíč nikdy necommituj a nikdy ho nelep do kódu.
+> `.env` is gitignored. Never commit the key and never paste it into code.
 
-Ověř si instalaci, aniž bys cokoli utratil:
+Check the installation without spending anything:
 
 ```bash
 ./run.sh --version
@@ -74,16 +79,16 @@ Ověř si instalaci, aniž bys cokoli utratil:
 
 ---
 
-## Příkazy
+## Commands
 
-`run.sh` aktivuje virtualenv a všechno předá CLI, takže funguje z jakékoli složky.
+`run.sh` activates the virtualenv and passes everything to the CLI, so it works from any folder.
 
-| Příkaz | Co dělá | Stojí peníze |
+| Command | What it does | Costs money |
 |---|---|---|
-| `generate` | Vygeneruje jeden obrázek z promptu | ano |
-| `batch` | Vygeneruje víc obrázků podle JSON souboru s úlohami | ano |
-| `validate` | Zkontroluje soubor s úlohami, offline | ne |
-| `describe` | Rozebere existující obrázek a vrátí prompt | ano (levně) |
+| `generate` | Generates one image from a prompt | yes |
+| `batch` | Generates several images from a JSON job file | yes |
+| `validate` | Checks a job file, offline | no |
+| `describe` | Analyses an existing image and returns a prompt | yes (cheap) |
 
 ### generate
 
@@ -91,33 +96,33 @@ Ověř si instalaci, aniž bys cokoli utratil:
 ./run.sh generate "PROMPT" [options]
 ```
 
-| Flag | Výchozí | Popis |
+| Flag | Default | Description |
 |---|---|---|
 | `-m`, `--model` | `2.1` | `2.1` (Nano Banana 2.1), `pro` (Nano Banana Pro), `lite` (Nano Banana 2 Lite) |
-| `-t`, `--thinking` | `medium` na 2.1 | `minimal`, `medium`, `high` (2.1); `minimal`, `high` (Lite); Pro nejde nastavit |
-| `-a`, `--aspect` | `1:1` | Poměr stran |
-| `-r`, `--resolution` | `2K` | `1K`, `2K`, `4K` (Lite jen `1K`) |
+| `-t`, `--thinking` | `medium` on 2.1 | `minimal`, `medium`, `high` (2.1); `minimal`, `high` (Lite); not configurable on Pro |
+| `-a`, `--aspect` | `1:1` | Aspect ratio |
+| `-r`, `--resolution` | `2K` | `1K`, `2K`, `4K` (Lite `1K` only) |
 | `-f`, `--format` | `webp` | `webp`, `png`, `jpeg` |
-| `-o`, `--output` | `./output` | Výstupní složka (vytvoří se, když neexistuje) |
-| `-n`, `--name` | odvozeno z promptu | Vlastní název souboru, bez přípony |
-| `-ref`, `--reference` | žádná | Referenční obrázek pro styl nebo obsah |
-| `--json` | vypnuto | Strojově čitelný výsledek na stdout |
+| `-o`, `--output` | `./output` | Output folder (created if it doesn't exist) |
+| `-n`, `--name` | derived from the prompt | Custom file name, without extension |
+| `-ref`, `--reference` | none | Reference image for style or content |
+| `--json` | off | Machine-readable result on stdout |
 
 ```bash
-# Široký hero obrázek v 2K jako PNG
+# Wide hero image in 2K as PNG
 ./run.sh generate "A minimal glossy magazine cover, the title \"NANO BANANA\" in large bold sans-serif at the top, clean editorial layout, soft studio lighting" -a 16:9 -r 2K -f png
 
-# Pojmenovaný výstup do konkrétní složky
+# Named output into a specific folder
 ./run.sh generate "Serene Japanese garden at dawn, cherry blossoms falling, koi pond reflection" -n japanese_garden -o ./images
 
-# Panoramatický banner do hlavičky webu (jen 2.1)
+# Panoramic banner for a website header (2.1 only)
 ./run.sh generate "A seamless panoramic photograph of a mountain ridge at dawn, one continuous perspective" -a 8:1
 
-# Stejný prompt na Nano Banana Pro
+# The same prompt on Nano Banana Pro
 ./run.sh generate "Vast cosmic nebula with swirling purple and blue gases" -a 21:9 -m pro
 ```
 
-Soubory se jmenují `<base>_<ratio>_<resolution>_<timestamp>.<ext>`, třeba `japanese_garden_16x9_2K_20260725_104636.webp`. Časové razítko znamená, že si opakovaná spuštění navzájem nikdy nepřepíšou výsledky.
+Files are named `<base>_<ratio>_<resolution>_<timestamp>.<ext>`, for example `japanese_garden_16x9_2K_20260725_104636.webp`. The timestamp means repeated runs never overwrite each other's results.
 
 ### batch
 
@@ -125,15 +130,15 @@ Soubory se jmenují `<base>_<ratio>_<resolution>_<timestamp>.<ext>`, třeba `jap
 ./run.sh batch jobs/example.json [-o ./images] [-d 1.0] [--json]
 ```
 
-| Flag | Výchozí | Popis |
+| Flag | Default | Description |
 |---|---|---|
-| `-o`, `--output` | `./output` | Výstupní složka pro všechny obrázky |
-| `-d`, `--delay` | `1.0` | Sekundy mezi requesty |
-| `--json` | vypnuto | Strojově čitelné shrnutí na stdout |
+| `-o`, `--output` | `./output` | Output folder for all images |
+| `-d`, `--delay` | `1.0` | Seconds between requests |
+| `--json` | off | Machine-readable summary on stdout |
 
-Úlohy běží po sobě, s ukazatelem průběhu, chyby jednotlivých úloh hlásí hned jak nastanou a na konci vypíše **celkovou cenu**. `Ctrl+C` dodělá rozdělaný obrázek a čistě skončí, místo aby to spadlo uprostřed zápisu.
+Jobs run one after another with a progress indicator. Errors in individual jobs are reported as they happen, and the **total cost** is printed at the end. `Ctrl+C` finishes the image in progress and exits cleanly instead of crashing mid-write.
 
-Soubor s úlohami se kontroluje před prvním voláním API, takže tě překlep nic nestojí.
+The job file is checked before the first API call, so a typo costs you nothing.
 
 ### validate
 
@@ -141,64 +146,64 @@ Soubor s úlohami se kontroluje před prvním voláním API, takže tě překlep
 ./run.sh validate jobs/example.json
 ```
 
-Zkontroluje strukturu, povolené hodnoty a to, že každá `reference_path` existuje. **Žádné volání API, žádné náklady.** Pouštěj to před každou větší dávkou.
+Checks the structure, the allowed values and that every `reference_path` exists. **No API calls, no cost.** Run it before every larger batch.
 
 ### describe
 
 ```bash
-./run.sh describe image.jpg              # krátký popis, do 100 slov
-./run.sh describe image.jpg --detailed   # podrobný popis rovnou použitelný jako prompt
+./run.sh describe image.jpg              # short description, up to 100 words
+./run.sh describe image.jpg --detailed   # detailed description you can use as a prompt
 ```
 
-Rozebere existující obrázek modelem `gemini-3.8-flash` a vrátí text, který můžeš poslat zpátky do `generate`. `--detailed` pokryje motiv, kompozici, styl, paletu, světlo, náladu i pozadí. Hodí se, když chceš zopakovat vzhled, který se ti líbí.
+Analyses an existing image with `gemini-3.8-flash` and returns text you can feed back into `generate`. `--detailed` covers subject, composition, style, palette, lighting, mood and background. Useful when you want to reproduce a look you like.
 
 ---
 
-## Parametry
+## Parameters
 
-**Modely:**
+**Models:**
 
-| `-m` | Model | Kdy ho vzít |
+| `-m` | Model | When to use it |
 |---|---|---|
-| `2.1` | Nano Banana 2.1 (`gemini-nano-banana-2.1`) | Skoro vždycky. Levný, rychlý, čeština v obrázku bez chyb, jediný umí panoramata |
-| `pro` | Nano Banana Pro (`gemini-3-pro-image`) | Složité zadání: hodně znalostí o světě, víc stylových referencí, přísná konzistence značky |
-| `lite` | Nano Banana 2 Lite (`gemini-3.1-flash-lite-image`) | Hromada rychlých draftů, kde stačí 1K |
+| `2.1` | Nano Banana 2.1 (`gemini-nano-banana-2.1`) | Almost always. Cheap, fast, rendered Czech text without errors in our test, the only one that does panoramas |
+| `pro` | Nano Banana Pro (`gemini-3-pro-image`) | Complex briefs: lots of world knowledge, several style references, strict brand consistency |
+| `lite` | Nano Banana 2 Lite (`gemini-3.1-flash-lite-image`) | Lots of quick drafts where 1K is enough |
 
-Srovnání na stejných promptech: [docs/benchmark-2026-10.md](docs/benchmark-2026-10.md).
+Comparison on the same prompts: [docs/benchmark-2026-10.md](docs/benchmark-2026-10.md).
 
-**Poměry stran:** `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, a jen na 2.1 navíc `1:4`, `4:1`, `1:8`, `8:1`
+**Aspect ratios:** `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, plus `1:4`, `4:1`, `1:8`, `8:1` on 2.1 only
 
-**Rozlišení:** `1K`, `2K`, `4K` (Lite jen `1K`)
+**Resolutions:** `1K`, `2K`, `4K` (Lite `1K` only)
 
-**Výstupní formáty:** `webp` (výchozí, kvalita 90), `png` (bezztrátový), `jpeg` (kvalita 95)
+**Output formats:** `webp` (default, quality 90), `png` (lossless), `jpeg` (quality 95)
 
-**Formáty referenčních obrázků:** `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`
+**Reference image formats:** `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`
 
-Na web a UI ber `webp` + `2K`, kde potřebuješ ostré hrany bez ztráty, ber `png`. Poměr stran nastavuj přes `-a`, nikdy ho nepiš do textu promptu.
+For web and UI use `webp` + `2K`; where you need sharp lossless edges, use `png`. Set the aspect ratio with `-a`, never in the prompt text.
 
 ---
 
-## Ceny
+## Pricing
 
-Všechny modely se účtují **po tokenech**, obrázek má pro každé rozlišení pevný počet tokenů, z toho vychází ceníková cena za kus. Zdroj: [ai.google.dev/gemini-api/docs/pricing](https://ai.google.dev/gemini-api/docs/pricing) (ověřeno 11. 10. 2026).
+All models are billed **per token**. An image has a fixed token count for each resolution, which gives the list price per image. Source: [ai.google.dev/gemini-api/docs/pricing](https://ai.google.dev/gemini-api/docs/pricing) (verified 2026-10-11).
 
 | Model | 1K | 2K | 4K |
 |---|---|---|---|
 | **Nano Banana 2.1** | $0.034 | **$0.050** | $0.113 |
 | Nano Banana Pro | $0.134 | $0.134 | $0.24 |
-| Nano Banana 2 Lite | $0.034 | — | — |
+| Nano Banana 2 Lite | $0.034 | n/a | n/a |
 
-**Skutečná cena je o kousek vyšší než ceník**, protože se platí i tokeny přemýšlení a textu. Naměřeno ve 2K: 2.1 vyšlo na $0.060–0.068 (o 20–36&nbsp;% nad ceníkem), Pro kolem $0.14. CLI proto počítá `cost_usd` z tokenů, které API reálně vrátí, takže účtenka sedí přesně.
+**The real cost is a bit higher than the list price**, because you also pay for thinking and text tokens. Measured at 2K: 2.1 came to $0.060–0.068 (20–36&nbsp;% above list), Pro around $0.14. That's why the CLI calculates `cost_usd` from the tokens the API returns, so the receipt matches exactly.
 
-Každý úspěšný `generate` vypíše svoji cenu, `batch` vypíše součet. Neúspěšné generování se neúčtuje a nepočítá se. Dávka 20 obrázků ve 2K na 2.1 vyjde zhruba na **$1.30**, na Pro na **$2.80**.
+Every successful `generate` prints its cost, `batch` prints the total. Failed generations aren't billed and aren't counted. A batch of 20 images at 2K costs roughly **$1.30** on 2.1 and **$2.80** on Pro.
 
-`describe` běží na `gemini-3.8-flash` ($0.75 za 1M vstupních, $3.75 za 1M výstupních do konce roku 2026), takže jde o zlomky centu za obrázek.
+`describe` runs on `gemini-3.8-flash` ($0.75 per 1M input, $3.75 per 1M output until the end of 2026), so it costs fractions of a cent per image.
 
-> Asynchronní **Batch API** od Googlu je zhruba o 50&nbsp;% levnější, ale je to jiný endpoint s frontou a odloženým doručením. Příkaz `batch` je tady sekvenční smyčka nad standardním endpointem, takže platí běžné ceny.
+> Google's asynchronous **Batch API** is about 50&nbsp;% cheaper, but it's a different endpoint with a queue and delayed delivery. The `batch` command here is a sequential loop over the standard endpoint, so regular prices apply.
 
 ---
 
-## Formát souboru s dávkou
+## Batch file format
 
 ```json
 {
@@ -226,15 +231,15 @@ Každý úspěšný `generate` vypíše svoji cenu, `batch` vypíše součet. Ne
 }
 ```
 
-`defaults` je nepovinný a platí pro každou úlohu. Každá úloha **musí** mít `prompt`. Klíče `output_name`, `aspect_ratio`, `resolution`, `format` a `reference_path` jsou volitelné a přebijí výchozí hodnoty.
+`defaults` is optional and applies to every job. Each job **must** have a `prompt`. The keys `output_name`, `aspect_ratio`, `resolution`, `format` and `reference_path` are optional and override the defaults.
 
-Funkční příklad najdeš v [`jobs/example.json`](jobs/example.json).
+A working example is in [`jobs/example.json`](jobs/example.json).
 
 ---
 
-## Výstup v JSON
+## JSON output
 
-`--json` pošle strojově zpracovatelný výsledek na **stdout** a všechen výstup pro člověka přesune na **stderr**, takže to můžeš bezpečně poslat rourou dál.
+`--json` sends a machine-readable result to **stdout** and moves all human output to **stderr**, so you can safely pipe it.
 
 ```bash
 ./run.sh generate "a lake at dawn" --json | jq -r '.output_path'
@@ -256,7 +261,7 @@ Funkční příklad najdeš v [`jobs/example.json`](jobs/example.json).
 }
 ```
 
-Batch vrací součty a k tomu pole s jednotlivými obrázky:
+Batch returns totals plus an array of individual images:
 
 ```json
 {
@@ -270,35 +275,35 @@ Batch vrací součty a k tomu pole s jednotlivými obrázky:
 }
 ```
 
-Když něco selže, dostaneš `{"success": false, "error": "..."}` a nenulový návratový kód.
+When something fails, you get `{"success": false, "error": "..."}` and a non-zero exit code.
 
 ---
 
-## Referenční obrázky
+## Reference images
 
-Přilož k promptu obrázek a naveď tím model na styl nebo obsah:
+Attach an image to the prompt to steer the model's style or content:
 
 ```bash
 ./run.sh generate "Reimagine this scene at night, neon reflections on wet asphalt" -ref photo.jpg -a 16:9
 ```
 
-V dávkových úlohách použij `"reference_path": "references/photo.jpg"`.
+In batch jobs, use `"reference_path": "references/photo.jpg"`.
 
-Když z reference edituješ, řekni **co se má změnit a co má zůstat stejné**. To je největší rozdíl mezi generováním a editací:
+When you edit from a reference, say **what should change and what should stay the same**. That's the biggest difference between generating and editing:
 
 > Replace the background with a seamless deep navy studio backdrop. Keep the product, its label, and the lighting exactly the same.
 
-Tohle CLI posílá **jednu** referenci na úlohu. Samotné modely jich zvládnou víc (2.1 až 10 objektů a 4 postavy, Pro 6 objektů, 5 postav a 3 stylové reference), takže na skládání z několika referencí volej API napřímo.
+This CLI sends **one** reference per job. The models themselves handle more (2.1 up to 10 objects and 4 characters, Pro 6 objects, 5 characters and 3 style references), so for compositing from several references, call the API directly.
 
 ---
 
-## Jak psát prompty
+## Prompting guide
 
-Vychází z [promptovacího průvodce k Nano Banana](https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-nano-banana) od Googlu a z [dokumentace ke generování obrázků](https://ai.google.dev/gemini-api/docs/image-generation).
+Based on Google's [Nano Banana prompting guide](https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-nano-banana) and the [image generation documentation](https://ai.google.dev/gemini-api/docs/image-generation).
 
-**Model nad promptem přemýšlí, takže mu popiš scénu místo výčtu klíčových slov.** Souvislý odstavec skoro vždycky porazí hromadu tagů oddělených čárkami.
+**The model reasons over the prompt, so describe a scene instead of listing keywords.** A coherent paragraph almost always beats a pile of comma-separated tags.
 
-### Vzorec
+### The formula
 
 ```
 [Subject] + [Action] + [Location/context] + [Composition] + [Style]
@@ -306,109 +311,113 @@ Vychází z [promptovacího průvodce k Nano Banana](https://cloud.google.com/bl
 
 > A striking fashion model wearing a tailored brown dress **[subject]**, posing with a confident, statuesque stance **[action]**, against a seamless deep cherry red studio backdrop **[context]**, medium-full shot, centre-framed **[composition]**, fashion editorial style shot on medium-format analog film with pronounced grain **[style]**.
 
-### Co dělat a co ne
+### Do and don't
 
-| Dělej | Nedělej |
+| Do | Don't |
 |---|---|
-| Piš celé věty, které popisují scénu | Sypat výčty klíčových slov (`cat, 8K, cinematic, detailed`) |
-| **Formuluj kladně:** „prázdná ulice“ | Spoléhat na zápory: „žádná auta, žádní lidé“ |
-| Řiď kameru: „záběr z podhledu“, „makro“, „f/1.8“ | Nechávat kompozici a světlo náhodě |
-| Pojmenuj materiály: „tmavě modrý tvíd“, „zdobené ryté stříbro“ | Říct jen „bunda“, „brnění“ |
-| Přesný text dej do uvozovek a pojmenuj font | Doufat, že text vyjde sám od sebe |
-| Iteruj krátkými úpravami po jedné změně | Cpát všechny nápady do jednoho obřího promptu |
-| Použij jednu stylovou větu napříč celou sérií | Měnit formulace a divit se, že série nedrží pohromadu |
-| Řekni účel: „hero banner na landing page fintechu“ | Předpokládat, že model účel odvodí sám |
+| Write full sentences that describe the scene | Dump keyword lists (`cat, 8K, cinematic, detailed`) |
+| **Phrase things positively:** "an empty street" | Rely on negatives: "no cars, no people" |
+| Direct the camera: "low-angle shot", "macro", "f/1.8" | Leave composition and lighting to chance |
+| Name materials: "navy tweed", "ornate engraved silver" | Say just "jacket", "armour" |
+| Put exact text in quotes and name the font | Hope the text comes out on its own |
+| Iterate with short edits, one change at a time | Cram every idea into one giant prompt |
+| Use one style sentence across the whole series | Change the wording and wonder why the series doesn't hold together |
+| State the purpose: "hero banner for a fintech landing page" | Assume the model will infer the purpose |
 
-**Nejdůležitější poučení:** popisuj, co *chceš*, ne co nechceš. „Čisté jednolité pozadí“ funguje, zatímco „bez nepořádku, bez textu, bez log“ ti často vyrobí přesně to, co jsi vyloučil.
+**Describe what you *want*, not what you don't.** "A plain seamless background" works, while "no clutter, no text, no logos" often gives you exactly what you excluded.
 
-### Text v obrázcích
+### Text in images
 
-Tyhle modely umí vysázet čitelný stylizovaný text: loga, plakáty, infografiky, jídelní lístky.
+These models can render legible, stylised text: logos, posters, infographics, menus.
 
-1. Přesná slova dej do **uvozovek**.
-2. Popiš typografii: *„těžkým hranatým fontem Impact“*, *„tenkým minimalistickým bezpatkovým písmem“*.
-3. Řekni, kam patří: *„přes horní třetinu“*.
+1. Put the exact words in **quotes**.
+2. Describe the typography: *"in a heavy blocky Impact font"*, *"in a thin minimalist sans-serif"*.
+3. Say where it goes: *"across the top third"*.
 
-> A high-end glossy commercial beauty shot of a minimalist nude-coloured moisturiser jar on a warm studio background. Render the word „GLOW“ in a flowing elegant brush script above the product, and „10% OFF“ in a heavy blocky font beneath it.
+> A high-end glossy commercial beauty shot of a minimalist nude-coloured moisturiser jar on a warm studio background. Render the word "GLOW" in a flowing elegant brush script above the product, and "10% OFF" in a heavy blocky font beneath it.
 
-### Konzistence napříč sérií
+### Consistency across a series
 
-Používej v každém promptu série stejnou stylovou větu, stejný slovník pro světlo a stejný poměr stran. Když potřebuješ držet i motiv, pošli do každé úlohy tutéž referenci.
+Use the same style sentence, the same lighting vocabulary and the same aspect ratio in every prompt of a series. If you also need to keep the subject consistent, send the same reference with every job.
 
-### Známé slabiny
+### Known weaknesses
 
-- Hustý nebo hodně malý text může pořád vyjít nedokonale, takže drž layout jednoduchý a iteruj.
-- Modely neznají nejnovější lidi, produkty a události (2.1 umí grounding přes Google Search, ale tohle CLI ho nezapíná).
-- Přemýšlecí tokeny se účtují, i když je nikdy neuvidíš. CLI je započítává do `cost_usd`.
-- Čeština není na seznamu jazyků, které Google uvádí jako nejlépe podporované. V testu vyšla bez chyby, ale každý řetězec si zkontroluj. Modely rády převedou nadpis na VERZÁLKY.
-
----
-
-## Rate limity a spolehlivost
-
-Limity závisí na tvém fakturačním tieru a vidíš je v [dashboardu rate limitů v AI Studiu](https://aistudio.google.com/rate-limit). Obrázkové modely se navíc měří v **IPM** (images per minute), ne jenom v requestech a tokenech.
-
-Jak se chová tohle CLI:
-
-- **429 (rate limit) a 5xx** → zkusí to znovu, nejvýš třikrát, s exponenciálním backoffem **a jitterem**, strop je 60&nbsp;s. Jitter má smysl ve chvíli, kdy běží víc dávek naráz. Bez něj by opakovaly všechny ve stejnou chvíli a narazily na tutéž zeď.
-- **400 / 401 / 403 / 404** → selže hned. Neplatný prompt nebo špatný klíč dopadne pokaždé stejně, opakovat ho jenom pálí kvótu.
-- **Prompty zachycené bezpečnostním filtrem** → hlásí se jako `Content filtered` a neopakují se.
-- **Batch** čeká mezi obrázky `--delay` sekund (výchozí 1&nbsp;s). Když narážíš na limity IPM, zvyš to.
+- Dense or very small text can still come out imperfect, so keep the layout simple and iterate.
+- The models don't know the latest people, products and events (2.1 supports grounding with Google Search, but this CLI doesn't enable it).
+- Thinking tokens are billed even though you never see them. The CLI includes them in `cost_usd`.
+- Czech isn't on the list of languages Google names as best supported. It came out without errors in our test, but check every string. The models like to turn headlines into ALL CAPS.
 
 ---
 
-## Skill pro Claude Code
+## Rate limits and reliability
 
-Ve složce [`skill/`](skill/) je skill pro Claude Code, který tvého agenta naučí tenhle nástroj: příkazy, ceny, pravidla promptování a to, co model umí a co ne. Návod na instalaci: **[skill/INSTALL.md](skill/INSTALL.md)**.
+Limits depend on your billing tier and you can see them in the [rate limit dashboard in AI Studio](https://aistudio.google.com/rate-limit). Image models are also measured in **IPM** (images per minute), not just in requests and tokens.
+
+How this CLI behaves:
+
+- **429 (rate limit) and 5xx** → retries up to three times with exponential backoff **and jitter**, capped at 60&nbsp;s. Jitter matters when several batches run at once. Without it they would all retry at the same moment and hit the same wall.
+- **400 / 401 / 403 / 404** → fails immediately. An invalid prompt or a wrong key fails the same way every time; retrying only burns quota.
+- **Prompts caught by the safety filter** → reported as `Content filtered` and not retried.
+- **Batch** waits `--delay` seconds between images (1&nbsp;s by default). Raise it if you keep hitting IPM limits.
+
+---
+
+## Claude Code skill
+
+The [`skill/`](skill/) folder contains a Claude Code skill that teaches your agent this tool: commands, pricing, prompting rules and what the model can and can't do. Installation guide (in Czech): **[skill/INSTALL.md](skill/INSTALL.md)**.
 
 ```bash
 mkdir -p ~/.claude/skills
 cp -R skill/nanobanana ~/.claude/skills/nanobanana
-# pak ve skillu nahraď <NANOBANANA_APP_DIR> cestou k tomuhle repu
+# then replace <NANOBANANA_APP_DIR> in the skill with the path to this repo
 ```
 
-Potom si v Claude Code řekni o obrázek a agent tohle CLI obslouží za tebe.
+Then ask Claude Code for an image and the agent runs this CLI for you.
 
 ---
 
-## Vývoj
+## Development
 
 ```bash
 source .venv/bin/activate
-python -m pytest tests/ -q     # offline testy, žádné volání API
+python -m pytest tests/ -q     # offline tests, no API calls
 ruff check nanobanana/         # lint
 ```
 
-Rozložení kódu:
+Code layout:
 
-| Soubor | Za co odpovídá |
+| File | Responsible for |
 |---|---|
-| `nanobanana/config.py` | Modely, výchozí hodnoty, enumy, validátory, ceny, rozhodování o opakování |
-| `nanobanana/generator.py` | Volání Gemini API, opakování a backoff, uložení ve zvoleném formátu |
-| `nanobanana/batch.py` | Parsování a validace souboru s úlohami, sekvenční průběh dávky |
-| `nanobanana/cli.py` | Příkazy Typeru, výstup pro člověka i `--json` |
-| `nanobanana/utils.py` | Čištění a skládání názvů souborů |
+| `nanobanana/config.py` | Models, defaults, enums, validators, pricing, retry decisions |
+| `nanobanana/generator.py` | Gemini API calls, retries and backoff, saving in the chosen format |
+| `nanobanana/batch.py` | Parsing and validating the job file, sequential batch run |
+| `nanobanana/cli.py` | Typer commands, human output and `--json` |
+| `nanobanana/utils.py` | Cleaning and building file names |
 
-Architektonické poznámky, které potřebuje AI agent, najdeš v **[CLAUDE.md](CLAUDE.md)**, a to, jak se Gemini API na obrázky reálně chová, v **[docs/api-notes.md](docs/api-notes.md)**.
-
----
-
-## Když něco nefunguje
-
-**`Missing API key`**: `.env` neexistuje nebo v něm chybí `GEMINI_API_KEY`. Zkopíruj `.env.example` na `.env` a vlož do něj klíč.
-
-**`404` / model nenalezen**: projekt, ke kterému klíč patří, nemusí mít přístup ke generování obrázků, nebo bylo ID modelu vyřazeno. Porovnej aktuální ID v `nanobanana/config.py` se [seznamem modelů](https://ai.google.dev/gemini-api/docs/models).
-
-**`429 RESOURCE_EXHAUSTED`**: narazil jsi na rate limit nebo na strop útraty. CLI to zkusí znovu s backoffem. Když to trvá dál, zvyš `--delay` nebo si zkontroluj svůj tier v AI Studiu.
-
-**`Content filtered`**: prompt spustil bezpečnostní filtr. Přeformuluj ho, opakovat stejná slova nepomůže.
-
-**`Virtual environment not found`**: spusť `./setup.sh`.
-
-**Starý Python**: potřebuje 3.11+. `setup.sh` vypíše, jaké interpretery našel.
+Architecture notes an AI agent needs are in **[CLAUDE.md](CLAUDE.md)**, and how the Gemini image API behaves in practice is in **[docs/api-notes.md](docs/api-notes.md)**.
 
 ---
 
-## Licence
+## Troubleshooting
 
-MIT, viz [LICENSE](LICENSE).
+**`Missing API key`**: `.env` doesn't exist or has no `GEMINI_API_KEY`. Copy `.env.example` to `.env` and paste in your key.
+
+**`404` / model not found**: the project the key belongs to may not have access to image generation, or the model ID has been retired. Compare the current ID in `nanobanana/config.py` with the [model list](https://ai.google.dev/gemini-api/docs/models).
+
+**`429 RESOURCE_EXHAUSTED`**: you hit a rate limit or a spending cap. The CLI retries with backoff. If it keeps happening, raise `--delay` or check your tier in AI Studio.
+
+**`Content filtered`**: the prompt triggered the safety filter. Rephrase it; repeating the same words won't help.
+
+**`Virtual environment not found`**: run `./setup.sh`.
+
+**Old Python**: it needs 3.11+. `setup.sh` prints which interpreters it found.
+
+---
+
+## License
+
+MIT, see [LICENSE](LICENSE).
+
+## Author
+
+[Jindřich Fáborský](https://www.faborsky.com), marketer and educator from Prague. I teach marketers to build their own tools with AI.

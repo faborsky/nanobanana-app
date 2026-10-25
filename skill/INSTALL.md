@@ -2,7 +2,7 @@
 
 Tahle složka obsahuje **skill pro Claude Code**, který obaluje CLI aplikaci v tomhle repu a přidává know-how ke generování obrázků — ceny za kus, podporované formáty a rozlišení, oficiální pravidla promptování a hlavně co model umí a co ne. Po instalaci ho v Claude Code vyvoláš jako `/nanobanana`.
 
-> Skill bez aplikace nefunguje — nejdřív zprovozni samotnou appku podle hlavního [`README.md`](../README.md) (`./setup.sh` + klíč v `.env`).
+> Skill bez aplikace nefunguje — nejdřív zprovozni samotnou appku podle hlavního [`README.cs.md`](../README.cs.md) (`./setup.sh` + klíč v `.env`).
 
 ## Předpoklady
 

@@ -93,3 +93,7 @@ Bump `__version__` in `nanobanana/__init__.py` and `version` in `pyproject.toml`
 - **[docs/api-notes.md](docs/api-notes.md)** — how the Gemini image API actually behaves: model lifecycle, rate limits, response shape, gotchas found in live testing.
 - **[CHANGELOG.md](CHANGELOG.md)** — version history.
 - **`skill/nanobanana/`** — the bundled Claude Code skill (`/nanobanana`): pricing, formats, prompting rules, capabilities. `skill/INSTALL.md` is the Czech install guide for course participants.
+
+## README languages
+
+`README.md` = English, full, source of truth. `README.cs.md` = full Czech. `i18n/README.<lang>.md` = short versions (es, pt-BR, de, fr, zh-CN, ja, sv, nb, da). A README change updates both full versions in the same commit; `i18n/` only when the quick start, main features or name change. Author links: faborsky.com in EN/i18n, faborsky.cz + aifirst.cz in Czech.
