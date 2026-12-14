@@ -2,7 +2,7 @@
 
 [🇬🇧 English](../README.md) · [🇨🇿 Čeština](../README.cs.md) · [🇪🇸 Español](README.es.md) · [🇧🇷 Português](README.pt-BR.md) · [🇩🇪 Deutsch](README.de.md) · [🇫🇷 Français](README.fr.md) · **🇨🇳 简体中文** · [🇯🇵 日本語](README.ja.md) · [🇸🇪 Svenska](README.sv.md) · [🇳🇴 Norsk](README.nb.md) · [🇩🇰 Dansk](README.da.md)
 
-一个用 Google **Nano Banana** 模型生成图片的命令行工具：Nano Banana 2.1（默认）、Nano Banana Pro 和 Nano Banana 2 Lite。可以生成单张图片或整批图片，支持参考图和图片分析。人可以直接用，Claude Code 这类 AI 代理也能驱动它。
+一个用 Google **Nano Banana** 模型生成图片的命令行工具：Nano Banana 2.1（默认）、Nano Banana 3、Nano Banana Pro 和 Nano Banana 2 Lite。可以生成单张图片或整批图片，支持参考图、可编辑的分层 SVG（`-m 3 --svg`）和图片分析。人可以直接用，Claude Code 这类 AI 代理也能驱动它。
 
 每张图片都会显示实际花费，按 Google 实际计费的 token 计算。附带一个 Claude Code 技能（skill），让你的代理了解价格、格式、提示词规则，以及模型能做什么、不能做什么。
 

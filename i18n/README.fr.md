@@ -2,7 +2,7 @@
 
 [🇬🇧 English](../README.md) · [🇨🇿 Čeština](../README.cs.md) · [🇪🇸 Español](README.es.md) · [🇧🇷 Português](README.pt-BR.md) · [🇩🇪 Deutsch](README.de.md) · **🇫🇷 Français** · [🇨🇳 简体中文](README.zh-CN.md) · [🇯🇵 日本語](README.ja.md) · [🇸🇪 Svenska](README.sv.md) · [🇳🇴 Norsk](README.nb.md) · [🇩🇰 Dansk](README.da.md)
 
-CLI pour générer des images avec les modèles **Nano Banana** de Google : Nano Banana 2.1 (par défaut), Nano Banana Pro et Nano Banana 2 Lite. Une image ou un lot entier, avec images de référence et analyse d'image. Conçu pour être piloté aussi bien par une personne que par un agent IA comme Claude Code.
+CLI pour générer des images avec les modèles **Nano Banana** de Google : Nano Banana 2.1 (par défaut), Nano Banana 3, Nano Banana Pro et Nano Banana 2 Lite. Une image ou un lot entier, avec images de référence, SVG modifiable en calques (`-m 3 --svg`) et analyse d'image. Conçu pour être piloté aussi bien par une personne que par un agent IA comme Claude Code.
 
 Chaque image affiche ce qu'elle a réellement coûté, calculé à partir des tokens facturés par Google. Un skill pour Claude Code est fourni : ton agent connaît les prix, les formats, les règles de prompt et ce que le modèle sait faire ou non.
 
@@ -10,7 +10,7 @@ Auteur: [Jindřich Fáborský](https://www.faborsky.com)
 
 ## Ce qu'il fait
 
-- `generate` : une image à partir d'un prompt. Le modèle se choisit avec un seul flag (`-m 2.1` / `pro` / `lite`), avec des panoramas `8:1` et `4:1` sur 2.1.
+- `generate` : une image à partir d'un prompt. Le modèle se choisit avec un seul flag (`-m 2.1` / `3` / `pro` / `lite`), avec des panoramas `8:1` et `4:1` sur 2.1.
 - `batch` : plusieurs images à partir d'un fichier JSON de tâches, avec le coût total à la fin.
 - `validate` : vérifie le fichier de tâches hors ligne et gratuitement avant un gros lot.
 - `describe` : analyse une image existante et renvoie un prompt réutilisable.

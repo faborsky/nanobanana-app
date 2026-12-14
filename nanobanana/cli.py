@@ -30,7 +30,7 @@ from nanobanana.generator import ImageGenerator
 
 app = typer.Typer(
     name="nanobanana",
-    help="CLI for image generation using Google's Nano Banana models (2.1, Pro, Lite).",
+    help="CLI for image generation using Google's Nano Banana models (2.1, 3, Pro, Lite).",
     add_completion=False,
 )
 console = Console()
@@ -65,7 +65,7 @@ def main(
         ),
     ] = False,
 ) -> None:
-    """CLI for image generation using Google's Nano Banana models (2.1, Pro, Lite)."""
+    """CLI for image generation using Google's Nano Banana models (2.1, 3, Pro, Lite)."""
 
 
 def validate_aspect_ratio_callback(value: str) -> str:
@@ -135,7 +135,7 @@ def generate(
             "--aspect",
             "-a",
             help="Aspect ratio (1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9; "
-            "2.1 only: 1:4, 4:1, 1:8, 8:1)",
+            "2.1 and 3 only: 1:4, 4:1, 1:8, 8:1)",
             callback=validate_aspect_ratio_callback,
         ),
     ] = DEFAULT_ASPECT_RATIO,
@@ -144,7 +144,7 @@ def generate(
         typer.Option(
             "--resolution",
             "-r",
-            help="Resolution (1K, 2K, 4K)",
+            help="Resolution (1K, 2K, 4K; 3 only: 8K; --svg: 1K or 2K)",
             callback=validate_resolution_callback,
         ),
     ] = DEFAULT_RESOLUTION,
@@ -187,7 +187,8 @@ def generate(
         typer.Option(
             "--model",
             "-m",
-            help="Model: 2.1 (Nano Banana 2.1), pro (Nano Banana Pro), lite (Nano Banana 2 Lite)",
+            help="Model: 2.1 (Nano Banana 2.1), 3 (Nano Banana 3), pro (Nano Banana Pro), "
+            "lite (Nano Banana 2 Lite)",
             callback=validate_model_callback,
         ),
     ] = DEFAULT_MODEL,
@@ -196,10 +197,18 @@ def generate(
         typer.Option(
             "--thinking",
             "-t",
-            help="Thinking level (2.1: minimal/medium/high, default medium; lite: minimal/high)",
+            help="Thinking level (2.1 and 3: minimal/medium/high, default medium; "
+            "lite: minimal/high)",
             callback=validate_thinking_callback,
         ),
     ] = None,
+    svg: Annotated[
+        bool,
+        typer.Option(
+            "--svg",
+            help="Layered, editable SVG (needs -m 3, 1K/2K) plus a PNG preview; ignores -f",
+        ),
+    ] = False,
     json_output: Annotated[
         bool,
         typer.Option(
@@ -225,7 +234,7 @@ def generate(
     out.print(f"  Prompt: {prompt}")
     out.print(f"  Aspect ratio: {aspect}")
     out.print(f"  Resolution: {resolution}")
-    out.print(f"  Format: {format.upper()}")
+    out.print(f"  Format: {'SVG (layered) + PNG preview' if svg else format.upper()}")
     if reference:
         out.print(f"  Reference: {reference}")
 
@@ -239,6 +248,7 @@ def generate(
         output_format=format,
         model=model,
         thinking=thinking,
+        svg=svg,
     )
 
     if result.success:
@@ -249,7 +259,8 @@ def generate(
                     "output_path": str(result.output_path),
                     "aspect_ratio": aspect,
                     "resolution": resolution,
-                    "format": format,
+                    "format": "svg" if svg else format,
+                    "preview_path": str(result.preview_path) if result.preview_path else None,
                     "cost_usd": round(result.cost_usd, 4),
                     "attempts": result.attempts,
                     "seconds": round(result.seconds, 1),
@@ -260,6 +271,8 @@ def generate(
             )
         else:
             console.print(f"[green]Image saved to: {result.output_path}[/green]")
+            if result.preview_path:
+                console.print(f"[green]PNG preview: {result.preview_path}[/green]")
             console.print(f"[dim]Cost: ${result.cost_usd:.4f} · {result.seconds:.1f}s[/dim]")
             if result.text_response:
                 console.print(f"[dim]Model response: {result.text_response}[/dim]")

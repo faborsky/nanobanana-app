@@ -58,7 +58,7 @@ class TestValidateJobFile:
     def test_rejects_invalid_enum_values(self, tmp_path: Path) -> None:
         job_file = write_job(
             tmp_path,
-            {"jobs": [{"prompt": "x", "aspect_ratio": "7:3", "resolution": "8K", "format": "gif"}]},
+            {"jobs": [{"prompt": "x", "aspect_ratio": "7:3", "resolution": "9K", "format": "gif"}]},
         )
         errors = validate_job_file(job_file)
         assert any("aspect_ratio" in e for e in errors)
@@ -92,6 +92,30 @@ class TestValidateJobFile:
         ref.write_bytes(b"fake")
         job_file = write_job(tmp_path, {"jobs": [{"prompt": "x", "reference_path": str(ref)}]})
         assert validate_job_file(job_file) == []
+
+    def test_accepts_svg_job_on_nano_banana_3(self, tmp_path: Path) -> None:
+        job_file = write_job(
+            tmp_path,
+            {"defaults": {"model": "3", "svg": True}, "jobs": [{"prompt": "a poster"}]},
+        )
+        assert validate_job_file(job_file) == []
+        assert parse_job_file(job_file).jobs[0].svg is True
+
+    def test_rejects_svg_on_other_models_and_at_4k(self, tmp_path: Path) -> None:
+        job_file = write_job(
+            tmp_path,
+            {
+                "jobs": [
+                    {"prompt": "a", "svg": True},
+                    {"prompt": "b", "model": "3", "svg": True, "resolution": "4K"},
+                    {"prompt": "c", "model": "3", "svg": "yes"},
+                ]
+            },
+        )
+        errors = validate_job_file(job_file)
+        assert any(e.startswith("Job 1:") and "SVG" in e for e in errors)
+        assert any(e.startswith("Job 2:") and "SVG output supports" in e for e in errors)
+        assert any(e.startswith("Job 3:") and "'svg' must be" in e for e in errors)
 
     def test_validation_never_touches_the_network(self, tmp_path: Path, monkeypatch) -> None:
         # Guard the promise that `validate` is a free, offline dry run.

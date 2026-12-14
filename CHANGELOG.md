@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-12-14
+
+### Added
+
+- **Nano Banana 3: `-m 3`** → `gemini-nano-banana-3` (stable, December 2026).
+  Same token prices as 2.1, all 14 aspect ratios, thinking `minimal` /
+  `medium` / `high`, and a new **`8K`** resolution ($0.3402 list).
+- **`--svg` — layered, editable SVG** (Nano Banana 3, `1K`/`2K`). Saves
+  `<name>.svg` (named `<g>` layers, real `<text>` elements, raster layers
+  embedded as base64 PNG/JPEG) plus `<name>.preview.png`. Works with `-ref`
+  (PNG/JPEG/WebP) to decompose an existing design. Batch: `"svg": true` in
+  `defaults` or per job; `validate` checks model and resolution.
+- `--json` and batch JSON add `preview_path`; `format` is `"svg"` in SVG mode.
+
+### Changed
+
+- **Requires `google-genai>=3.9.0`** (was `>=1.0.0`). SVG layering goes through
+  the Interactions API (`client.interactions.create`), because the Gemini
+  Developer API's `generateContent` rejects `image_config.task` with 400.
+  Re-run `./setup.sh` (or `pip install -e .`) after pulling.
+
 ## [1.1.0] — 2026-10-11
 
 ### Added

@@ -29,6 +29,10 @@ DEFAULT_DELAY_SECONDS = 1.0
 DEFAULT_MAX_RETRIES = 3
 DEFAULT_RETRY_BASE_DELAY = 2.0
 DEFAULT_RETRY_MAX_DELAY = 60.0
+# Layered SVG output takes ~1 min per image; Google recommends a timeout of at least 300 s.
+SVG_TIMEOUT_MS = 300_000
+# Interactions API version required for SVG layering on the Gemini Developer API.
+SVG_API_VERSION = "v1beta"
 
 # HTTP status codes worth retrying: 429 = rate limit (RESOURCE_EXHAUSTED),
 # 5xx = transient server-side failures. Everything else (400 invalid argument,
@@ -61,6 +65,7 @@ class Resolution(StrEnum):
     RES_1K = "1K"
     RES_2K = "2K"
     RES_4K = "4K"
+    RES_8K = "8K"
 
 
 class OutputFormat(StrEnum):
@@ -106,9 +111,30 @@ class ModelSpec:
     image_output_per_m: float
     thinking_levels: tuple[str, ...] = ()  # empty = not configurable via the API
     default_thinking: str | None = None
+    # Layered SVG output (`--svg`). Embedded raster layers cap at 2K, so 4K/8K are refused.
+    svg_resolutions: tuple[str, ...] = ()  # empty = no SVG output
+
+
+# Reference formats SVG layering accepts; other formats (e.g. GIF) silently drop the SVG part.
+SVG_REFERENCE_FORMATS: frozenset[str] = frozenset({".jpg", ".jpeg", ".png", ".webp"})
 
 
 MODELS: dict[str, ModelSpec] = {
+    # Nano Banana 3 — stable, December 2026. 2.1 prices, adds 8K and layered SVG output.
+    "3": ModelSpec(
+        alias="3",
+        model_id="gemini-nano-banana-3",
+        label="Nano Banana 3",
+        aspect_ratios=STANDARD_ASPECT_RATIOS | PANORAMIC_ASPECT_RATIOS,
+        resolutions=("1K", "2K", "4K", "8K"),
+        price_per_image_usd={"1K": 0.0336, "2K": 0.0504, "4K": 0.113, "8K": 0.3402},
+        input_per_m=1.50,
+        text_output_per_m=7.50,
+        image_output_per_m=30.00,
+        thinking_levels=("minimal", "medium", "high"),
+        default_thinking="medium",
+        svg_resolutions=("1K", "2K"),
+    ),
     # Nano Banana 2.1 — GA 2026-10-06. Google's "primary workhorse".
     "2.1": ModelSpec(
         alias="2.1",
@@ -164,7 +190,7 @@ AspectRatioType = Literal[
     "1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9",
     "1:4", "4:1", "1:8", "8:1",
 ]
-ResolutionType = Literal["1K", "2K", "4K"]
+ResolutionType = Literal["1K", "2K", "4K", "8K"]
 OutputFormatType = Literal["webp", "png", "jpeg"]
 
 
@@ -270,7 +296,7 @@ def validate_output_format(output_format: str) -> str:
 
 def get_model(alias: str) -> ModelSpec:
     """
-    Look up a model by its CLI alias ("2.1", "pro", "lite").
+    Look up a model by its CLI alias ("2.1", "3", "pro", "lite").
 
     Raises:
         ValueError: If the alias is unknown.
@@ -281,16 +307,24 @@ def get_model(alias: str) -> ModelSpec:
 
 
 def validate_for_model(
-    model: ModelSpec, aspect_ratio: str, resolution: str, thinking: str | None = None
+    model: ModelSpec,
+    aspect_ratio: str,
+    resolution: str,
+    thinking: str | None = None,
+    svg: bool = False,
 ) -> None:
     """
-    Check that a model supports the requested ratio, resolution and thinking level.
+    Check that a model supports the requested ratio, resolution, thinking level and SVG.
 
     Raises:
         ValueError: With a message naming the model and its valid options.
     """
     if aspect_ratio not in model.aspect_ratios:
-        hint = " (panoramic ratios need -m 2.1)" if aspect_ratio in PANORAMIC_ASPECT_RATIOS else ""
+        hint = (
+            " (panoramic ratios need -m 2.1 or -m 3)"
+            if aspect_ratio in PANORAMIC_ASPECT_RATIOS
+            else ""
+        )
         raise ValueError(f"{model.label} does not support aspect ratio '{aspect_ratio}'{hint}")
     if resolution not in model.resolutions:
         raise ValueError(
@@ -304,6 +338,14 @@ def validate_for_model(
             f"{model.label} does not support thinking level '{thinking}'. "
             f"Valid options: {', '.join(model.thinking_levels)}"
         )
+    if svg:
+        if not model.svg_resolutions:
+            raise ValueError(f"{model.label} does not support SVG output (use -m 3)")
+        if resolution not in model.svg_resolutions:
+            raise ValueError(
+                f"SVG output supports resolution {' or '.join(model.svg_resolutions)} only "
+                f"(embedded raster layers cap at 2K), not '{resolution}'"
+            )
 
 
 def estimate_cost(resolution: str, count: int = 1, model: str = DEFAULT_MODEL) -> float:
@@ -314,7 +356,7 @@ def estimate_cost(resolution: str, count: int = 1, model: str = DEFAULT_MODEL) -
     actual bill of a finished call.
 
     Args:
-        resolution: The resolution ("1K", "2K", "4K").
+        resolution: The resolution ("1K", "2K", "4K", "8K").
         count: Number of images.
         model: Model alias.
 

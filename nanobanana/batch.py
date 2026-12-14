@@ -49,6 +49,7 @@ class JobConfig:
     output_format: str = DEFAULT_OUTPUT_FORMAT
     model: str = DEFAULT_MODEL
     thinking: str | None = None
+    svg: bool = False
 
 
 @dataclass
@@ -155,6 +156,7 @@ class BatchProcessor:
                     output_format=job.output_format,
                     model=job.model,
                     thinking=job.thinking,
+                    svg=job.svg,
                 )
 
                 result.results.append((job, gen_result))
@@ -207,6 +209,7 @@ def parse_job_file(job_file: Path) -> BatchConfig:
     default_format = defaults.get("format", DEFAULT_OUTPUT_FORMAT)
     default_model = defaults.get("model", DEFAULT_MODEL)
     default_thinking = defaults.get("thinking")
+    default_svg = defaults.get("svg", False)
 
     # Parse jobs
     jobs: list[JobConfig] = []
@@ -232,6 +235,7 @@ def parse_job_file(job_file: Path) -> BatchConfig:
                 output_format=job_data.get("format", default_format),
                 model=job_data.get("model", default_model),
                 thinking=job_data.get("thinking", default_thinking),
+                svg=job_data.get("svg", default_svg),
             )
         )
 
@@ -287,6 +291,8 @@ def validate_job_file(job_file: Path) -> list[str]:
             errors.append(f"Invalid default format: {defaults['format']}")
         if "model" in defaults and defaults["model"] not in VALID_MODELS:
             errors.append(f"Invalid default model: {defaults['model']}")
+        if "svg" in defaults and not isinstance(defaults["svg"], bool):
+            errors.append("Default 'svg' must be true or false")
 
     # Validate jobs
     for i, job in enumerate(data["jobs"]):
@@ -327,9 +333,13 @@ def validate_job_file(job_file: Path) -> list[str]:
                         ),
                         job.get("resolution", defaults_obj.get("resolution", DEFAULT_RESOLUTION)),
                         job.get("thinking", defaults_obj.get("thinking")),
+                        svg=job.get("svg", defaults_obj.get("svg", False)) is True,
                     )
                 except ValueError as e:
                     errors.append(f"Job {job_num}: {e}")
+
+        if "svg" in job and not isinstance(job["svg"], bool):
+            errors.append(f"Job {job_num}: 'svg' must be true or false")
 
         if "output_name" in job and not isinstance(job["output_name"], str):
             errors.append(f"Job {job_num}: 'output_name' must be a string")
@@ -433,6 +443,7 @@ def run_batch(
                         {
                             "prompt": job.prompt,
                             "output_path": str(res.output_path) if res.output_path else None,
+                            "preview_path": str(res.preview_path) if res.preview_path else None,
                             "aspect_ratio": job.aspect_ratio,
                             "resolution": job.resolution,
                             "model": res.model_id,

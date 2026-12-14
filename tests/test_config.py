@@ -44,10 +44,10 @@ class TestValidators:
             validate_aspect_ratio("7:3")
 
     def test_resolutions(self) -> None:
-        assert VALID_RESOLUTIONS == {"1K", "2K", "4K"}
-        assert validate_resolution("4K") == "4K"
+        assert VALID_RESOLUTIONS == {"1K", "2K", "4K", "8K"}
+        assert validate_resolution("8K") == "8K"
         with pytest.raises(ValueError, match="Invalid resolution"):
-            validate_resolution("8K")
+            validate_resolution("16K")
 
     def test_output_formats(self) -> None:
         assert VALID_OUTPUT_FORMATS == {"webp", "png", "jpeg"}
@@ -78,6 +78,7 @@ class TestValidators:
 class TestModels:
     def test_model_ids(self) -> None:
         assert MODELS["2.1"].model_id == "gemini-nano-banana-2.1"
+        assert MODELS["3"].model_id == "gemini-nano-banana-3"
         assert MODELS["pro"].model_id == "gemini-3-pro-image"
         assert MODELS["lite"].model_id == "gemini-3.1-flash-lite-image"
 
@@ -98,6 +99,23 @@ class TestModels:
         with pytest.raises(ValueError, match="thinking level 'medium'"):
             validate_for_model(get_model("lite"), "1:1", "1K", "medium")
 
+    def test_8k_is_nano_banana_3_only(self) -> None:
+        validate_for_model(get_model("3"), "8:1", "8K")
+        with pytest.raises(ValueError, match="resolution '8K'"):
+            validate_for_model(get_model("2.1"), "1:1", "8K")
+
+    def test_svg_needs_nano_banana_3(self) -> None:
+        validate_for_model(get_model("3"), "3:4", "2K", "medium", svg=True)
+        for alias in ("2.1", "pro", "lite"):
+            with pytest.raises(ValueError, match="SVG"):
+                validate_for_model(get_model(alias), "1:1", "1K", svg=True)
+
+    def test_svg_caps_at_2k(self) -> None:
+        validate_for_model(get_model("3"), "1:1", "1K", svg=True)
+        for res in ("4K", "8K"):
+            with pytest.raises(ValueError, match="SVG output supports resolution"):
+                validate_for_model(get_model("3"), "1:1", res, svg=True)
+
     def test_unknown_model(self) -> None:
         with pytest.raises(ValueError, match="Invalid model"):
             get_model("flash")
@@ -107,6 +125,12 @@ class TestPricing:
     def test_matches_published_per_image_prices(self) -> None:
         # Source: https://ai.google.dev/gemini-api/docs/pricing (verified 2026-10-11).
         assert MODELS["2.1"].price_per_image_usd == {"1K": 0.0336, "2K": 0.0504, "4K": 0.113}
+        # Nano Banana 3: https://aistudio.google.com/docs/models/gemini-nano-banana-3 (2026-12-14)
+        assert MODELS["3"].price_per_image_usd == {
+            "1K": 0.0336, "2K": 0.0504, "4K": 0.113, "8K": 0.3402,
+        }
+        assert (MODELS["3"].input_per_m, MODELS["3"].text_output_per_m) == (1.50, 7.50)
+        assert MODELS["3"].image_output_per_m == 30.00
         assert MODELS["pro"].price_per_image_usd == {"1K": 0.134, "2K": 0.134, "4K": 0.24}
         assert MODELS["lite"].price_per_image_usd == {"1K": 0.0336}
 

@@ -151,6 +151,16 @@ Editing from a reference is a different mode: state **what changes and what stay
 
 Sources: [Ultimate prompting guide for Nano Banana](https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-nano-banana), [image generation docs](https://ai.google.dev/gemini-api/docs/image-generation).
 
+## Nano Banana 3 layered SVG (verified live 2026-12-14)
+
+- `gemini-nano-banana-3` is in `models.list()` ("Nano Banana 3"). Docs: aistudio.google.com/docs/models/gemini-nano-banana-3 and docs.cloud.google.com/gemini/platform/models/capabilities/svg-layering. No release date on either page.
+- **`generateContent` on the Developer API rejects `image_config.task`**: 400 `Unknown name "task" at 'generation_config.image_config'` (SDK 3.9.0 has the field; the endpoint doesn't). The Cloud docs' `ImageTask.SVG_LAYERING` samples are Vertex (`enterprise=True`).
+- Working path: `genai.Client(http_options={"api_version": "v1beta", "timeout": 300_000})` → `client.interactions.create(model=…, input=…, response_modalities=["text","image"], generation_config={"image_config": {"task": "svg_layering"}, "thinking_level": …}, response_format={"type": "image", "aspect_ratio": …, "image_size": …})`.
+- Response: `steps[]` with `type == "model_output"`; image items carry base64 `data` + `mime_type` (`image/svg+xml`, then `image/png` preview). `interaction.output_image` holds only the PNG. Reference input: `input=[{"type":"text",…}, {"type":"image","data":<b64>,"mime_type":…}]`.
+- SVG content: `<defs>` with `@import` of Google Fonts, `<g id="layer-…">` groups, `<text>` elements, rasters as `data:image/png|jpeg;base64` at ~1752×2336 (2K) while the SVG viewBox is ~900×1200 / 1376×768. No `<path>` vectors in our 3 samples.
+- Usage: `usage.total_input_tokens`, `output_tokens_by_modality` (image = raster layers, e.g. 3360 = 2 × 1680 at 2K), `total_output_tokens` (image + SVG text), `total_thought_tokens`. Measured cost: $0.128 (2K, 16:9), $0.135 (2K, 3:4), $0.096 (1K from reference). Latency 35–56 s.
+- Not wired in: layer decomposition (3–6 raster PNG layers) and `response_format.background = "transparent"` — both Interactions API only.
+
 ## Known gaps in this CLI
 
 Documented so nobody rediscovers them as bugs:

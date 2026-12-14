@@ -2,7 +2,7 @@
 
 [🇬🇧 English](README.md) · **🇨🇿 Čeština** · [🇪🇸 Español](i18n/README.es.md) · [🇧🇷 Português](i18n/README.pt-BR.md) · [🇩🇪 Deutsch](i18n/README.de.md) · [🇫🇷 Français](i18n/README.fr.md) · [🇨🇳 简体中文](i18n/README.zh-CN.md) · [🇯🇵 日本語](i18n/README.ja.md) · [🇸🇪 Svenska](i18n/README.sv.md) · [🇳🇴 Norsk](i18n/README.nb.md) · [🇩🇰 Dansk](i18n/README.da.md)
 
-CLI na generování obrázků modely **Nano Banana** od Googlu: **Nano Banana 2.1** (výchozí), **Nano Banana Pro** a **Nano Banana 2 Lite**. Jeden obrázek nebo celá dávka, vizuální reference, analýza obrázku. Navržené tak, aby to zvládl řídit člověk i AI agent typu Claude Code.
+CLI na generování obrázků modely **Nano Banana** od Googlu: **Nano Banana 2.1** (výchozí), **Nano Banana 3**, **Nano Banana Pro** a **Nano Banana 2 Lite**. Jeden obrázek nebo celá dávka, vizuální reference, editovatelné SVG ve vrstvách, analýza obrázku. Navržené tak, aby to zvládl řídit člověk i AI agent typu Claude Code.
 
 Součástí je **[skill pro Claude Code](skill/INSTALL.md)**, takže tvůj agent zná ceny, formáty, pravidla promptování a to, co model umí a co ne.
 
@@ -12,7 +12,8 @@ Autor: [Jindřich Fáborský](https://www.faborsky.cz) · kurz [AI First](https:
 ./run.sh generate "A weathered fisherman mending nets on a wooden dock at golden hour, warm rim light catching the salt spray, documentary photography" -a 16:9 -r 2K
 ```
 
-- **Výběr modelu jedním přepínačem** (`-m 2.1` / `pro` / `lite`), včetně panoramat `8:1` a `4:1` na 2.1.
+- **Výběr modelu jedním přepínačem** (`-m 2.1` / `3` / `pro` / `lite`), včetně panoramat `8:1` a `4:1` na 2.1 a 3.
+- **Editovatelné SVG ve vrstvách** z Nano Banana 3 (`--svg`): objekty posuneš, text přepíšeš dodatečně.
 - **Skutečná cena každého obrázku**, spočítaná z tokenů, které Google naúčtoval.
 - **Strojově čitelný `--json`** na stdout, výstup pro člověka na stderr.
 - **Opakuje jen to, co má smysl opakovat:** rate limity a chyby serveru, s exponenciálním backoffem a jitterem. Špatný prompt spadne hned, místo aby třikrát pálil kvótu.
@@ -34,6 +35,7 @@ Autor: [Jindřich Fáborský](https://www.faborsky.cz) · kurz [AI First](https:
 - [Formát souboru s dávkou](#formát-souboru-s-dávkou)
 - [Výstup v JSON](#výstup-v-json)
 - [Referenční obrázky](#referenční-obrázky)
+- [Vrstvené SVG (Nano Banana 3)](#vrstvené-svg-nano-banana-3)
 - [Jak psát prompty](#jak-psát-prompty)
 - [Rate limity a spolehlivost](#rate-limity-a-spolehlivost)
 - [Skill pro Claude Code](#skill-pro-claude-code)
@@ -98,14 +100,15 @@ Ověř si instalaci, aniž bys cokoli utratil:
 
 | Flag | Výchozí | Popis |
 |---|---|---|
-| `-m`, `--model` | `2.1` | `2.1` (Nano Banana 2.1), `pro` (Nano Banana Pro), `lite` (Nano Banana 2 Lite) |
-| `-t`, `--thinking` | `medium` na 2.1 | `minimal`, `medium`, `high` (2.1); `minimal`, `high` (Lite); Pro nejde nastavit |
+| `-m`, `--model` | `2.1` | `2.1` (Nano Banana 2.1), `3` (Nano Banana 3), `pro` (Nano Banana Pro), `lite` (Nano Banana 2 Lite) |
+| `-t`, `--thinking` | `medium` na 2.1 a 3 | `minimal`, `medium`, `high` (2.1, 3); `minimal`, `high` (Lite); Pro nejde nastavit |
 | `-a`, `--aspect` | `1:1` | Poměr stran |
-| `-r`, `--resolution` | `2K` | `1K`, `2K`, `4K` (Lite jen `1K`) |
+| `-r`, `--resolution` | `2K` | `1K`, `2K`, `4K`; `8K` jen na 3 (Lite jen `1K`) |
 | `-f`, `--format` | `webp` | `webp`, `png`, `jpeg` |
 | `-o`, `--output` | `./output` | Výstupní složka (vytvoří se, když neexistuje) |
 | `-n`, `--name` | odvozeno z promptu | Vlastní název souboru, bez přípony |
 | `-ref`, `--reference` | žádná | Referenční obrázek pro styl nebo obsah |
+| `--svg` | vypnuto | Editovatelné SVG ve vrstvách + PNG náhled (`-m 3`, `1K`/`2K`), viz [Vrstvené SVG](#vrstvené-svg-nano-banana-3) |
 | `--json` | vypnuto | Strojově čitelný výsledek na stdout |
 
 ```bash
@@ -166,14 +169,15 @@ Rozebere existující obrázek modelem `gemini-3.8-flash` a vrátí text, který
 | `-m` | Model | Kdy ho vzít |
 |---|---|---|
 | `2.1` | Nano Banana 2.1 (`gemini-nano-banana-2.1`) | Skoro vždycky. Levný, rychlý, čeština v obrázku bez chyb, jediný umí panoramata |
+| `3` | Nano Banana 3 (`gemini-nano-banana-3`) | Stejná cena jako 2.1. Když potřebuješ 8K nebo editovatelné SVG ve vrstvách (`--svg`). Proti 2.1 zatím neporovnaný |
 | `pro` | Nano Banana Pro (`gemini-3-pro-image`) | Složité zadání: hodně znalostí o světě, víc stylových referencí, přísná konzistence značky |
 | `lite` | Nano Banana 2 Lite (`gemini-3.1-flash-lite-image`) | Hromada rychlých draftů, kde stačí 1K |
 
 Srovnání na stejných promptech: [docs/benchmark-2026-10.md](docs/benchmark-2026-10.md).
 
-**Poměry stran:** `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, a jen na 2.1 navíc `1:4`, `4:1`, `1:8`, `8:1`
+**Poměry stran:** `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, a jen na 2.1 a 3 navíc `1:4`, `4:1`, `1:8`, `8:1`
 
-**Rozlišení:** `1K`, `2K`, `4K` (Lite jen `1K`)
+**Rozlišení:** `1K`, `2K`, `4K`, na 3 navíc `8K` (Lite jen `1K`; `--svg` `1K`/`2K`)
 
 **Výstupní formáty:** `webp` (výchozí, kvalita 90), `png` (bezztrátový), `jpeg` (kvalita 95)
 
@@ -187,11 +191,14 @@ Na web a UI ber `webp` + `2K`, kde potřebuješ ostré hrany bez ztráty, ber `p
 
 Všechny modely se účtují **po tokenech**, obrázek má pro každé rozlišení pevný počet tokenů, z toho vychází ceníková cena za kus. Zdroj: [ai.google.dev/gemini-api/docs/pricing](https://ai.google.dev/gemini-api/docs/pricing) (ověřeno 11. 10. 2026).
 
-| Model | 1K | 2K | 4K |
-|---|---|---|---|
-| **Nano Banana 2.1** | $0.034 | **$0.050** | $0.113 |
-| Nano Banana Pro | $0.134 | $0.134 | $0.24 |
-| Nano Banana 2 Lite | $0.034 | nelze | nelze |
+| Model | 1K | 2K | 4K | 8K |
+|---|---|---|---|---|
+| **Nano Banana 2.1** | $0.034 | **$0.050** | $0.113 | nelze |
+| Nano Banana 3 | $0.034 | $0.050 | $0.113 | $0.340 |
+| Nano Banana Pro | $0.134 | $0.134 | $0.24 | nelze |
+| Nano Banana 2 Lite | $0.034 | nelze | nelze | nelze |
+
+Ceny Nano Banana 3: [stránka modelu](https://aistudio.google.com/docs/models/gemini-nano-banana-3), ověřeno 14. 12. 2026. SVG ve vrstvách nemá vlastní ceník, viz [Vrstvené SVG](#vrstvené-svg-nano-banana-3).
 
 **Skutečná cena je o kousek vyšší než ceník**, protože se platí i tokeny přemýšlení a textu. Naměřeno ve 2K: 2.1 vyšlo na $0.060–0.068 (o 20–36&nbsp;% nad ceníkem), Pro kolem $0.14. CLI proto počítá `cost_usd` z tokenů, které API vrátí, takže účtenka sedí přesně.
 
@@ -294,6 +301,30 @@ Když z reference edituješ, řekni **co se má změnit a co má zůstat stejné
 > Replace the background with a seamless deep navy studio backdrop. Keep the product, its label, and the lighting exactly the same.
 
 Tohle CLI posílá **jednu** referenci na úlohu. Samotné modely jich zvládnou víc (2.1 až 10 objektů a 4 postavy, Pro 6 objektů, 5 postav a 3 stylové reference), takže na skládání z několika referencí volej API napřímo.
+
+---
+
+## Vrstvené SVG (Nano Banana 3)
+
+`--svg` si od Nano Banana 3 řekne o **editovatelné SVG ve vrstvách** místo plochého obrázku. Objekt pak posuneš nebo nadpis přepíšeš v prohlížeči, Figmě nebo textovém editoru, bez nového generování.
+
+```bash
+./run.sh generate "A LinkedIn event banner: warm off-white background, a hand-drawn laptop on the right, headline 'Vibe coding v praxi' in bold dark sans-serif top left, smaller line 'Brno · 12. 3. 2027' below it" -m 3 --svg -a 16:9 -r 2K
+# obrázek → SVG ve vrstvách: rozloží existující grafiku
+./run.sh generate "Recreate this poster as a clean layered design" -m 3 --svg -ref plakat.png -r 1K
+```
+
+Dostaneš dva soubory: `<název>.svg` a `<název>.preview.png` (zploštělý náhled). Co je v SVG uvnitř, podle našich testů ze 14. 12. 2026:
+
+- **Pojmenované vrstvy `<g>`** (`layer-background`, `layer-laptop`, `layer-typography`, …).
+- **Text jako skutečné `<text>` prvky**, česká diakritika v pořádku, fonty se tahají z Google Fonts přes `@import` (k vykreslení je potřeba internet; před tiskem font převeď na křivky nebo vlož).
+- **Objekty jsou rastrové vrstvy**, PNG s průhledností vložené jako base64 — ne vektorové křivky. Posunout je snadné, přebarvit ne. Proto mají soubory 3–11 MB.
+
+Omezení: jen `-m 3`, `1K` nebo `2K` (rastrové vrstvy mají strop 2K), reference jen PNG/JPEG/WebP, `-f` se ignoruje. Jeden obrázek trvá 35–60 s.
+
+Cena: každá vložená rastrová vrstva se účtuje jako výstupní obrázek, SVG kód a přemýšlení jako text, náhled je zdarma. Naměřeno: **$0.10–0.13** v 1K–2K (dvě rastrové vrstvy), zhruba dvojnásobek plochého 2K obrázku.
+
+> Pod kapotou to jde přes **Interactions API** Googlu (`image_config.task = "svg_layering"`). Běžný endpoint `generateContent` v Gemini Developer API tohle pole odmítne s chybou 400.
 
 ---
 

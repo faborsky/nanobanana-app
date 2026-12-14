@@ -1,25 +1,26 @@
 ---
 name: nanobanana
-description: Generate images with Google's Nano Banana models — Nano Banana 2.1 (default), Nano Banana Pro and Nano Banana 2 Lite — single images or batches, from a text prompt or a reference image. Knows which model to pick, the real per-image pricing, the supported formats and resolutions, the official prompting rules, and what the model can and cannot do. Use when the user asks to create, generate or produce images, graphics, illustrations, covers, banners, wallpapers or any visual content, or to analyse an existing image into a reusable prompt.
+description: Generate images with Google's Nano Banana models — Nano Banana 2.1 (default), Nano Banana 3 (8K, editable layered SVG), Nano Banana Pro and Nano Banana 2 Lite — single images or batches, from a text prompt or a reference image. Knows which model to pick, the real per-image pricing, the supported formats and resolutions, the official prompting rules, and what the model can and cannot do. Use when the user asks to create, generate or produce images, graphics, illustrations, covers, banners, wallpapers or any visual content, or to analyse an existing image into a reusable prompt.
 argument-hint: <image description or task>
 allowed-tools: Bash, Read, Write, Glob
 ---
 
 # Nanobanana — image generation via Google's Nano Banana models
 
-Drives the Nanobanana CLI (v1.1.0+) at `<NANOBANANA_APP_DIR>`. Default model: **`gemini-nano-banana-2.1`** (Nano Banana 2.1).
+Drives the Nanobanana CLI (v1.2.0+) at `<NANOBANANA_APP_DIR>`. Default model: **`gemini-nano-banana-2.1`** (Nano Banana 2.1).
 
 ## Which model (`-m`)
 
 | `-m` | Model | Real cost at 2K | Use it for |
 |---|---|---|---|
 | `2.1` *(default)* | Nano Banana 2.1 — `gemini-nano-banana-2.1` | ~$0.06–0.07 | Almost everything: photos, illustrations, text-in-image, and the **only** model for panoramic `1:4` / `4:1` / `1:8` / `8:1` |
+| `3` | Nano Banana 3 — `gemini-nano-banana-3` | same list as 2.1 | **8K** output or an **editable layered SVG** (`--svg`) |
 | `pro` | Nano Banana Pro — `gemini-3-pro-image` | ~$0.14 | The user asks for Pro, or 2.1 failed on a hard brief (heavy world knowledge, many style references, strict brand consistency) |
 | `lite` | Nano Banana 2 Lite — `gemini-3.1-flash-lite-image` | $0.034 (1K only) | Bulk drafts where 1K is enough |
 
 In a same-prompt test (2026-10-11) 2.1 matched Pro on Czech text-in-image at less than half the price, and rendered a clean 8:1 panorama where its predecessor showed tiling artifacts. Pro has no panoramic ratios.
 
-**Thinking (`-t`, 2.1 and Lite):** 2.1 defaults to `medium`. `minimal` is faster and slightly cheaper. Avoid `high` unless asked — in testing it doubled the time and didn't improve the result.
+**Thinking (`-t`, 2.1, 3 and Lite):** 2.1 and 3 default to `medium`. `minimal` is faster and slightly cheaper. Avoid `high` unless asked — in testing it doubled the time and didn't improve the result.
 
 > If a command fails with "Missing API key", the user needs `GEMINI_API_KEY` in `<NANOBANANA_APP_DIR>/.env` (template in `.env.example`, key from [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey), billing must be enabled). Tell them — don't try to work around it.
 
@@ -48,7 +49,7 @@ Create the directories before running anything.
 mkdir -p ./generated_images
 <NANOBANANA_APP_DIR>/run.sh generate "<prompt>" \
   -a <aspect> -r <resolution> -f <format> -o ./generated_images --json
-# optional: -m pro | -m lite, -t minimal|medium|high
+# optional: -m 3 | -m pro | -m lite, -t minimal|medium|high, --svg (with -m 3)
 ```
 
 ### Batch (2 or more images)
@@ -98,10 +99,23 @@ All models are billed **per token**; an output image is a fixed token count per 
 | 2.1 (list) | $0.034 | $0.050 | $0.113 |
 | Pro (list) | $0.134 | $0.134 | $0.24 |
 | Lite (list) | $0.034 | — | — |
+| 3 (list) | $0.034 | $0.050 | $0.113 (8K $0.340) |
 
 **The real bill is a bit higher** — thinking and text tokens are billed too. Measured at 2K: 2.1 $0.060–0.068, Pro ~$0.14. The CLI computes `cost_usd` from the token usage the API reports, so the JSON receipt is exact.
 
 Failed generations are not billed. `describe` runs on `gemini-3.8-flash` and costs a fraction of a cent.
+
+## Layered SVG (`--svg`, Nano Banana 3)
+
+`-m 3 --svg` returns an **editable layered SVG** plus a flattened `.preview.png`. Use it when the user wants to move objects or rewrite copy afterwards without regenerating, or to decompose an existing design with `-ref` (PNG/JPEG/WebP).
+
+```bash
+<NANOBANANA_APP_DIR>/run.sh generate "<prompt with the exact copy in quotes>" -m 3 --svg -a 16:9 -r 2K -o ./generated_images --json
+```
+
+- Named `<g>` layers; **text is real `<text>` elements** (diacritics intact), fonts loaded from Google Fonts via `@import`.
+- **Objects are raster layers** (base64 PNG with alpha), not vector paths — easy to move, not to recolour. Files are 3–11 MB.
+- `1K`/`2K` only, `-f` ignored, 35–60 s per image, **~$0.10–0.13** per image (raster layers bill as output images).
 
 ## What it can and cannot do
 
@@ -115,17 +129,17 @@ Failed generations are not billed. `describe` runs on `gemini-3.8-flash` and cos
 **Cannot / struggles:**
 
 - **Dense or very small text** still degrades — keep text layouts simple and few words.
-- **No transparent backgrounds.** If the user needs transparency, generate on a flat, uniform background and remove it afterwards in an image editor.
+- **No transparent backgrounds through this CLI.** Generate on a flat, uniform background and remove it afterwards — or use `--svg`, whose object layers carry alpha.
 - **One reference image per job** through this CLI (2.1 accepts up to 10 objects + 4 characters, Pro 6 objects + 5 characters + 3 style refs; multi-reference compositing needs direct API calls).
-- **No 512px option** (1K/2K/4K; Lite 1K only).
+- **No 512px option** (1K/2K/4K, 8K on 3; Lite 1K only).
 - **No recent world knowledge** — Google Search grounding exists on 2.1 but this CLI doesn't enable it.
 - Exact brand logos, precise charts with real data, and specific real people's likenesses are unreliable and often blocked.
 - Safety filters can refuse a prompt. That's a verdict, not a transient error — rephrase rather than retry.
 
 ## Parameters
 
-**Aspect ratios:** `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9` — plus `1:4`, `4:1`, `1:8`, `8:1` on 2.1 only
-**Resolutions:** `1K`, `2K`, `4K` (Lite: `1K`)
+**Aspect ratios:** `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9` — plus `1:4`, `4:1`, `1:8`, `8:1` on 2.1 and 3
+**Resolutions:** `1K`, `2K`, `4K`, `8K` on 3 (Lite: `1K`; `--svg`: `1K`/`2K`)
 **Formats:** `webp` (default), `png`, `jpeg`
 **Reference formats:** `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`
 

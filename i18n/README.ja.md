@@ -2,7 +2,7 @@
 
 [🇬🇧 English](../README.md) · [🇨🇿 Čeština](../README.cs.md) · [🇪🇸 Español](README.es.md) · [🇧🇷 Português](README.pt-BR.md) · [🇩🇪 Deutsch](README.de.md) · [🇫🇷 Français](README.fr.md) · [🇨🇳 简体中文](README.zh-CN.md) · **🇯🇵 日本語** · [🇸🇪 Svenska](README.sv.md) · [🇳🇴 Norsk](README.nb.md) · [🇩🇰 Dansk](README.da.md)
 
-Google の **Nano Banana** モデル（Nano Banana 2.1〔デフォルト〕、Nano Banana Pro、Nano Banana 2 Lite）で画像を生成する CLI です。1 枚でもまとめてでも生成でき、参照画像と画像解析にも対応しています。人が直接使うことも、Claude Code のような AI エージェントに操作させることもできます。
+Google の **Nano Banana** モデル（Nano Banana 2.1〔デフォルト〕、Nano Banana 3、Nano Banana Pro、Nano Banana 2 Lite）で画像を生成する CLI です。1 枚でもまとめてでも生成でき、参照画像、編集可能なレイヤー付き SVG（`-m 3 --svg`）、画像解析にも対応しています。人が直接使うことも、Claude Code のような AI エージェントに操作させることもできます。
 
 画像ごとに、Google が実際に請求したトークンから計算した実費が表示されます。Claude Code 用のスキルも同梱しているので、エージェントが価格、フォーマット、プロンプトのルール、そしてモデルにできること・できないことを把握したうえで動きます。
 

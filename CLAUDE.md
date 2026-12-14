@@ -1,6 +1,6 @@
 # Nanobanana — CLI for Google's Nano Banana image models
 
-Python CLI that generates images through Google's Nano Banana models — **Nano Banana 2.1** (default), **Nano Banana Pro** and **Nano Banana 2 Lite**. Built to be driven by a human **and** by an AI agent: `--json` I/O, parseable errors, per-image cost reporting, and retry logic that distinguishes transient failures from hard ones.
+Python CLI that generates images through Google's Nano Banana models — **Nano Banana 2.1** (default), **Nano Banana 3** (8K, layered SVG), **Nano Banana Pro** and **Nano Banana 2 Lite**. Built to be driven by a human **and** by an AI agent: `--json` I/O, parseable errors, per-image cost reporting, and retry logic that distinguishes transient failures from hard ones.
 
 ## Setup
 
@@ -25,7 +25,7 @@ Python CLI that generates images through Google's Nano Banana models — **Nano 
 
 **Full flag reference + worked examples: [README.md](README.md).**
 
-- `generate "PROMPT"` — one image. `-m` model (`2.1`/`pro`/`lite`), `-t` thinking, `-a` ratio, `-r` resolution, `-f` format, `-o` dir, `-n` name, `-ref` reference, `--json`
+- `generate "PROMPT"` — one image. `-m` model (`2.1`/`3`/`pro`/`lite`), `--svg` layered SVG (3 only), `-t` thinking, `-a` ratio, `-r` resolution, `-f` format, `-o` dir, `-n` name, `-ref` reference, `--json`
 - `batch <job.json>` — many images sequentially. `-o` dir, `-d` delay, `--json`
 - `validate <job.json>` — offline structural check, **no API calls, no cost**
 - `describe <image>` — analyse an image into a reusable prompt. `--detailed` for a fuller version
@@ -37,20 +37,21 @@ Python CLI that generates images through Google's Nano Banana models — **Nano 
 | Alias | Model ID | Ratios | Resolutions | Thinking |
 |---|---|---|---|---|
 | `2.1` | `gemini-nano-banana-2.1` (GA 2026-10-06) | 10 standard + `1:4` `4:1` `1:8` `8:1` | 1K 2K 4K | `minimal`/`medium`/`high`, default `medium` |
+| `3` | `gemini-nano-banana-3` (Dec 2026) | as 2.1 | 1K 2K 4K 8K; `--svg` 1K 2K | as 2.1 |
 | `pro` | `gemini-3-pro-image` | 10 standard | 1K 2K 4K | not configurable |
 | `lite` | `gemini-3.1-flash-lite-image` | 10 standard | 1K | `minimal`/`high` |
 
 `DESCRIBE_MODEL_NAME = "gemini-3.8-flash"` (vision model behind `describe`).
 
-All verified live against `models.list()` + a real call on 2026-10-11. **Model IDs are the single most common way this tool breaks** — `gemini-3-pro-image-preview` retired 2026-06-25, `gemini-2.0-flash` shut down 2026-06-01, `gemini-3.5-flash` deprecated 2026-10-08, `gemini-3.1-flash-image` (Nano Banana 2) deprecated 2026-10-06 in favour of 2.1. If generation starts failing with 404, check the IDs first.
+Verified live against `models.list()` + real calls (2.1: 2026-10-11, 3 + SVG: 2026-12-14). **Model IDs are the single most common way this tool breaks** — `gemini-3-pro-image-preview` retired 2026-06-25, `gemini-2.0-flash` shut down 2026-06-01, `gemini-3.5-flash` deprecated 2026-10-08, `gemini-3.1-flash-image` (Nano Banana 2) deprecated 2026-10-06 in favour of 2.1. If generation starts failing with 404, check the IDs first.
 
-The 2.1 docs show the new **Interactions API** (`client.interactions.create`, `response_format`); this CLI keeps `generate_content` + `ImageConfig` + `ThinkingConfig(thinking_level=…)`, which works for 2.1 (verified).
+Raster generation uses `generate_content` + `ImageConfig` + `ThinkingConfig`. **`--svg` must use the Interactions API** (`client.interactions.create`, `v1beta`, `image_config.task="svg_layering"`): the Developer API's `generateContent` rejects `task` with 400. Needs `google-genai>=3.9`. Details: docs/api-notes.md.
 
 ## Pricing (built into the code)
 
-All image models bill **per token**. Each `ModelSpec` carries the list per-image price (`price_per_image_usd`, used by `estimate_cost()` for up-front estimates) and token rates (used by `cost_from_usage()` for the receipt). `cost_usd` in results comes from the API's `usage_metadata` — prompt + image + text/thinking tokens — so it is exact, and on 2.1 it's **20–36 % above list** because of thinking tokens (2K list $0.0504, measured $0.060–0.068). Falls back to the list price if usage is missing.
+All image models bill **per token**. `ModelSpec.price_per_image_usd` → `estimate_cost()` (up-front); token rates → `cost_from_usage()` (receipt from `usage_metadata`, exact; 2.1 runs **20–36 % above list** due to thinking). Falls back to list price if usage is missing. `--svg`: each embedded raster layer bills as an output image → ~$0.10–0.13.
 
-List prices, 2K: 2.1 $0.0504 · Pro $0.134 · Lite (1K) $0.0336. See [docs/benchmark-2026-10.md](docs/benchmark-2026-10.md) for measured costs.
+List prices, 2K: 2.1 = 3 $0.0504 · Pro $0.134 · Lite (1K) $0.0336. See [docs/benchmark-2026-10.md](docs/benchmark-2026-10.md) for measured costs.
 
 ## ⚠️ Critical for automation (read before scripting)
 

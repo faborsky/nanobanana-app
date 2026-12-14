@@ -2,7 +2,7 @@
 
 **🇬🇧 English** · [🇨🇿 Čeština](README.cs.md) · [🇪🇸 Español](i18n/README.es.md) · [🇧🇷 Português](i18n/README.pt-BR.md) · [🇩🇪 Deutsch](i18n/README.de.md) · [🇫🇷 Français](i18n/README.fr.md) · [🇨🇳 简体中文](i18n/README.zh-CN.md) · [🇯🇵 日本語](i18n/README.ja.md) · [🇸🇪 Svenska](i18n/README.sv.md) · [🇳🇴 Norsk](i18n/README.nb.md) · [🇩🇰 Dansk](i18n/README.da.md)
 
-A CLI for generating images with Google's **Nano Banana** models: **Nano Banana 2.1** (default), **Nano Banana Pro** and **Nano Banana 2 Lite**. Single images or whole batches, visual references, image analysis. Built so that both a person and an AI agent like Claude Code can drive it.
+A CLI for generating images with Google's **Nano Banana** models: **Nano Banana 2.1** (default), **Nano Banana 3**, **Nano Banana Pro** and **Nano Banana 2 Lite**. Single images or whole batches, visual references, editable layered SVG, image analysis. Built so that both a person and an AI agent like Claude Code can drive it.
 
 It ships with a **[Claude Code skill](skill/INSTALL.md)**, so your agent knows the prices, formats, prompting rules and what the model can and can't do.
 
@@ -12,7 +12,8 @@ Author: [Jindřich Fáborský](https://www.faborsky.com)
 ./run.sh generate "A weathered fisherman mending nets on a wooden dock at golden hour, warm rim light catching the salt spray, documentary photography" -a 16:9 -r 2K
 ```
 
-- **Pick the model with one flag** (`-m 2.1` / `pro` / `lite`), including `8:1` and `4:1` panoramas on 2.1.
+- **Pick the model with one flag** (`-m 2.1` / `3` / `pro` / `lite`), including `8:1` and `4:1` panoramas on 2.1 and 3.
+- **Layered, editable SVG** from Nano Banana 3 (`--svg`): move objects, rewrite text afterwards.
 - **The real cost of every image**, calculated from the tokens Google billed.
 - **Machine-readable `--json`** on stdout, human output on stderr.
 - **Retries only what's worth retrying:** rate limits and server errors, with exponential backoff and jitter. A bad prompt fails immediately instead of burning quota three times.
@@ -34,6 +35,7 @@ Author: [Jindřich Fáborský](https://www.faborsky.com)
 - [Batch file format](#batch-file-format)
 - [JSON output](#json-output)
 - [Reference images](#reference-images)
+- [Layered SVG (Nano Banana 3)](#layered-svg-nano-banana-3)
 - [Prompting guide](#prompting-guide)
 - [Rate limits and reliability](#rate-limits-and-reliability)
 - [Claude Code skill](#claude-code-skill)
@@ -98,14 +100,15 @@ Check the installation without spending anything:
 
 | Flag | Default | Description |
 |---|---|---|
-| `-m`, `--model` | `2.1` | `2.1` (Nano Banana 2.1), `pro` (Nano Banana Pro), `lite` (Nano Banana 2 Lite) |
-| `-t`, `--thinking` | `medium` on 2.1 | `minimal`, `medium`, `high` (2.1); `minimal`, `high` (Lite); not configurable on Pro |
+| `-m`, `--model` | `2.1` | `2.1` (Nano Banana 2.1), `3` (Nano Banana 3), `pro` (Nano Banana Pro), `lite` (Nano Banana 2 Lite) |
+| `-t`, `--thinking` | `medium` on 2.1 and 3 | `minimal`, `medium`, `high` (2.1, 3); `minimal`, `high` (Lite); not configurable on Pro |
 | `-a`, `--aspect` | `1:1` | Aspect ratio |
-| `-r`, `--resolution` | `2K` | `1K`, `2K`, `4K` (Lite `1K` only) |
+| `-r`, `--resolution` | `2K` | `1K`, `2K`, `4K`; `8K` on 3 only (Lite `1K` only) |
 | `-f`, `--format` | `webp` | `webp`, `png`, `jpeg` |
 | `-o`, `--output` | `./output` | Output folder (created if it doesn't exist) |
 | `-n`, `--name` | derived from the prompt | Custom file name, without extension |
 | `-ref`, `--reference` | none | Reference image for style or content |
+| `--svg` | off | Layered, editable SVG + PNG preview (`-m 3`, `1K`/`2K`), see [Layered SVG](#layered-svg-nano-banana-3) |
 | `--json` | off | Machine-readable result on stdout |
 
 ```bash
@@ -166,14 +169,15 @@ Analyses an existing image with `gemini-3.8-flash` and returns text you can feed
 | `-m` | Model | When to use it |
 |---|---|---|
 | `2.1` | Nano Banana 2.1 (`gemini-nano-banana-2.1`) | Almost always. Cheap, fast, rendered Czech text without errors in our test, the only one that does panoramas |
+| `3` | Nano Banana 3 (`gemini-nano-banana-3`) | Same price as 2.1. When you need 8K or an editable layered SVG (`--svg`). Not benchmarked against 2.1 yet |
 | `pro` | Nano Banana Pro (`gemini-3-pro-image`) | Complex briefs: lots of world knowledge, several style references, strict brand consistency |
 | `lite` | Nano Banana 2 Lite (`gemini-3.1-flash-lite-image`) | Lots of quick drafts where 1K is enough |
 
 Comparison on the same prompts: [docs/benchmark-2026-10.md](docs/benchmark-2026-10.md).
 
-**Aspect ratios:** `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, plus `1:4`, `4:1`, `1:8`, `8:1` on 2.1 only
+**Aspect ratios:** `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`, plus `1:4`, `4:1`, `1:8`, `8:1` on 2.1 and 3 only
 
-**Resolutions:** `1K`, `2K`, `4K` (Lite `1K` only)
+**Resolutions:** `1K`, `2K`, `4K`, plus `8K` on 3 (Lite `1K` only; `--svg` `1K`/`2K`)
 
 **Output formats:** `webp` (default, quality 90), `png` (lossless), `jpeg` (quality 95)
 
@@ -187,11 +191,14 @@ For web and UI use `webp` + `2K`; where you need sharp lossless edges, use `png`
 
 All models are billed **per token**. An image has a fixed token count for each resolution, which gives the list price per image. Source: [ai.google.dev/gemini-api/docs/pricing](https://ai.google.dev/gemini-api/docs/pricing) (verified 2026-10-11).
 
-| Model | 1K | 2K | 4K |
-|---|---|---|---|
-| **Nano Banana 2.1** | $0.034 | **$0.050** | $0.113 |
-| Nano Banana Pro | $0.134 | $0.134 | $0.24 |
-| Nano Banana 2 Lite | $0.034 | n/a | n/a |
+| Model | 1K | 2K | 4K | 8K |
+|---|---|---|---|---|
+| **Nano Banana 2.1** | $0.034 | **$0.050** | $0.113 | n/a |
+| Nano Banana 3 | $0.034 | $0.050 | $0.113 | $0.340 |
+| Nano Banana Pro | $0.134 | $0.134 | $0.24 | n/a |
+| Nano Banana 2 Lite | $0.034 | n/a | n/a | n/a |
+
+Nano Banana 3 prices: [model page](https://aistudio.google.com/docs/models/gemini-nano-banana-3), verified 2026-12-14. Layered SVG has no separate price, see [Layered SVG](#layered-svg-nano-banana-3).
 
 **The real cost is a bit higher than the list price**, because you also pay for thinking and text tokens. Measured at 2K: 2.1 came to $0.060–0.068 (20–36&nbsp;% above list), Pro around $0.14. That's why the CLI calculates `cost_usd` from the tokens the API returns, so the receipt matches exactly.
 
@@ -294,6 +301,30 @@ When you edit from a reference, say **what should change and what should stay th
 > Replace the background with a seamless deep navy studio backdrop. Keep the product, its label, and the lighting exactly the same.
 
 This CLI sends **one** reference per job. The models themselves handle more (2.1 up to 10 objects and 4 characters, Pro 6 objects, 5 characters and 3 style references), so for compositing from several references, call the API directly.
+
+---
+
+## Layered SVG (Nano Banana 3)
+
+`--svg` asks Nano Banana 3 for an **editable, layered SVG** instead of a flat image. You can move an object or rewrite the headline afterwards in a browser, Figma or a text editor, without regenerating.
+
+```bash
+./run.sh generate "A LinkedIn event banner: warm off-white background, a hand-drawn laptop on the right, headline 'Vibe coding v praxi' in bold dark sans-serif top left, smaller line 'Brno · 12. 3. 2027' below it" -m 3 --svg -a 16:9 -r 2K
+# image → layered SVG: decompose an existing design
+./run.sh generate "Recreate this poster as a clean layered design" -m 3 --svg -ref poster.png -r 1K
+```
+
+You get two files: `<name>.svg` and `<name>.preview.png` (the flattened render). What's inside the SVG, from our tests on 2026-12-14:
+
+- **Named `<g>` layers** (`layer-background`, `layer-laptop`, `layer-typography`, …).
+- **Text as real `<text>` elements**, Czech diacritics intact, fonts pulled from Google Fonts via `@import` (rendering needs internet; outline or embed the font before print).
+- **Objects are raster layers**, PNG with alpha embedded as base64 — not vector paths. Moving them is easy, recolouring them isn't. That's also why files are 3–11 MB.
+
+Limits: `-m 3` only, `1K` or `2K` (raster layers cap at 2K), reference must be PNG/JPEG/WebP, `-f` is ignored. One image takes 35–60 s.
+
+Cost: each embedded raster layer bills as an output image, the SVG markup and thinking as text, the preview is free. Measured: **$0.10–0.13** at 1K–2K (two raster layers), roughly double a flat 2K image.
+
+> Under the hood this uses Google's **Interactions API** (`image_config.task = "svg_layering"`). The regular `generateContent` endpoint on the Gemini Developer API rejects that field with 400.
 
 ---
 

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import base64
+import mimetypes
 import random
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from google import genai
 from google.genai import types
@@ -18,6 +20,9 @@ from nanobanana.config import (
     DEFAULT_OUTPUT_FORMAT,
     DEFAULT_RETRY_BASE_DELAY,
     DEFAULT_RETRY_MAX_DELAY,
+    SVG_API_VERSION,
+    SVG_REFERENCE_FORMATS,
+    SVG_TIMEOUT_MS,
     ModelSpec,
     cost_from_usage,
     estimate_cost,
@@ -54,6 +59,8 @@ class GenerationResult:
     attempts: int = 0
     model_id: str | None = None
     seconds: float = 0.0
+    # SVG mode only: the flattened PNG preview saved next to the .svg.
+    preview_path: Path | None = None
 
 
 class ImageGenerationError(Exception):
@@ -86,6 +93,7 @@ class ImageGenerator:
         """
         self._api_key = get_api_key()
         self._client = genai.Client(api_key=self._api_key)
+        self._svg_client: genai.Client | None = None
         self._max_retries = max_retries
         self._retry_base_delay = retry_base_delay
 
@@ -100,6 +108,7 @@ class ImageGenerator:
         output_format: str = DEFAULT_OUTPUT_FORMAT,
         model: str = DEFAULT_MODEL,
         thinking: str | None = None,
+        svg: bool = False,
     ) -> GenerationResult:
         """
         Generate an image from a text prompt with optional reference image.
@@ -114,6 +123,8 @@ class ImageGenerator:
             output_format: Output image format (webp, png, jpeg).
             model: Model alias ("2.1", "pro", "lite").
             thinking: Thinking level, or None for the model's default.
+            svg: Layered SVG output (Nano Banana 3) instead of a raster image;
+                `output_format` is ignored and a PNG preview is saved alongside.
 
         Returns:
             GenerationResult with success status and output path or error.
@@ -123,10 +134,15 @@ class ImageGenerator:
             spec = get_model(model)
             validate_aspect_ratio(aspect_ratio)
             validate_resolution(resolution)
-            validate_for_model(spec, aspect_ratio, resolution, thinking)
+            validate_for_model(spec, aspect_ratio, resolution, thinking, svg=svg)
             validate_output_format(output_format)
             if reference_path:
                 validate_reference_path(reference_path)
+                if svg and reference_path.suffix.lower() not in SVG_REFERENCE_FORMATS:
+                    raise ValueError(
+                        "SVG output needs a PNG, JPEG or WebP reference image, "
+                        f"not '{reference_path.suffix}'"
+                    )
         except ValueError as e:
             return GenerationResult(success=False, error_message=str(e))
 
@@ -135,7 +151,7 @@ class ImageGenerator:
 
         # Load reference image if provided
         reference_image: Image.Image | None = None
-        if reference_path:
+        if reference_path and not svg:
             reference_image = self._load_reference_image(reference_path)
 
         # Attempt generation with retries
@@ -143,17 +159,29 @@ class ImageGenerator:
         for attempt in range(self._max_retries):
             started = time.monotonic()
             try:
-                result = self._generate_with_api(
-                    spec=spec,
-                    thinking=thinking,
-                    prompt=prompt,
-                    aspect_ratio=aspect_ratio,
-                    resolution=resolution,
-                    output_dir=output_dir,
-                    custom_name=custom_name,
-                    reference_image=reference_image,
-                    output_format=output_format,
-                )
+                if svg:
+                    result = self._generate_svg(
+                        spec=spec,
+                        thinking=thinking,
+                        prompt=prompt,
+                        aspect_ratio=aspect_ratio,
+                        resolution=resolution,
+                        output_dir=output_dir,
+                        custom_name=custom_name,
+                        reference_path=reference_path,
+                    )
+                else:
+                    result = self._generate_with_api(
+                        spec=spec,
+                        thinking=thinking,
+                        prompt=prompt,
+                        aspect_ratio=aspect_ratio,
+                        resolution=resolution,
+                        output_dir=output_dir,
+                        custom_name=custom_name,
+                        reference_image=reference_image,
+                        output_format=output_format,
+                    )
                 if result.cost_usd == 0.0:
                     result.cost_usd = estimate_cost(resolution, model=model)
                 result.attempts = attempt + 1
@@ -327,6 +355,132 @@ class ImageGenerator:
             output_path=output_path,
             text_response=text_response,
             cost_usd=self._actual_cost(spec, response),
+        )
+
+    def _generate_svg(
+        self,
+        spec: ModelSpec,
+        thinking: str | None,
+        prompt: str,
+        aspect_ratio: str,
+        resolution: str,
+        output_dir: Path,
+        custom_name: str | None,
+        reference_path: Path | None = None,
+    ) -> GenerationResult:
+        """
+        Layered SVG via the Interactions API (`image_config.task = "svg_layering"`).
+
+        The Gemini Developer API rejects `task` on generateContent (400 "Unknown
+        name task", verified 2026-12-14), so this path uses `client.interactions`.
+        The response holds an `image/svg+xml` output (named <g> layers, editable
+        <text>, raster layers embedded as base64) and an `image/png` preview.
+        """
+        if self._svg_client is None:
+            self._svg_client = genai.Client(
+                api_key=self._api_key,
+                http_options={"api_version": SVG_API_VERSION, "timeout": SVG_TIMEOUT_MS},
+            )
+
+        user_input: str | list[dict[str, str]] = prompt
+        if reference_path:
+            mime = mimetypes.guess_type(reference_path.name)[0] or "image/png"
+            user_input = [
+                {"type": "text", "text": prompt},
+                {
+                    "type": "image",
+                    "data": base64.b64encode(reference_path.read_bytes()).decode("ascii"),
+                    "mime_type": mime,
+                },
+            ]
+
+        generation_config: dict[str, Any] = {"image_config": {"task": "svg_layering"}}
+        if thinking:
+            generation_config["thinking_level"] = thinking
+
+        interaction = self._svg_client.interactions.create(
+            model=spec.model_id,
+            input=user_input,
+            response_modalities=["text", "image"],
+            generation_config=generation_config,
+            response_format={
+                "type": "image",
+                "aspect_ratio": aspect_ratio,
+                "image_size": resolution,
+            },
+        )
+
+        svg_bytes: bytes | None = None
+        png_bytes: bytes | None = None
+        texts: list[str] = []
+        for step in interaction.steps or []:
+            if getattr(step, "type", None) != "model_output":
+                continue
+            for item in getattr(step, "content", None) or []:
+                item_type = getattr(item, "type", None)
+                if item_type == "text" and getattr(item, "text", None):
+                    texts.append(item.text)
+                elif item_type == "image" and item.data:
+                    raw = item.data
+                    data = base64.b64decode(raw) if isinstance(raw, str) else bytes(raw)
+                    if "svg" in str(item.mime_type or ""):
+                        svg_bytes = data
+                    else:
+                        png_bytes = data
+
+        text_response = "\n".join(texts) or None
+        if svg_bytes is None:
+            raise ImageGenerationError(
+                "No SVG in response (Google documents that the SVG part can be omitted "
+                f"and only the PNG preview returned). Text response: {text_response or 'None'}"
+            )
+
+        output_path = get_output_path(
+            output_dir=output_dir,
+            prompt=prompt,
+            aspect_ratio=aspect_ratio,
+            resolution=resolution,
+            custom_name=custom_name,
+            output_format="svg",
+        )
+        output_path.write_bytes(svg_bytes)
+        preview_path: Path | None = None
+        if png_bytes is not None:
+            preview_path = output_path.with_suffix(".preview.png")
+            preview_path.write_bytes(png_bytes)
+
+        return GenerationResult(
+            success=True,
+            output_path=output_path,
+            preview_path=preview_path,
+            text_response=text_response,
+            cost_usd=self._interaction_cost(spec, interaction),
+        )
+
+    @staticmethod
+    def _interaction_cost(spec: ModelSpec, interaction: Any) -> float:
+        """
+        Bill of one Interactions API call; 0.0 if usage is missing.
+
+        Image tokens = the embedded raster layers (the PNG preview is free);
+        the SVG markup counts as text output, thinking at the text rate too.
+        """
+        usage = getattr(interaction, "usage", None)
+        if usage is None or not usage.total_output_tokens:
+            return 0.0
+        image_tokens = sum(
+            m.tokens or 0
+            for m in usage.output_tokens_by_modality or []
+            if str(m.modality).lower().endswith("image")
+        )
+        other_tokens = (usage.total_output_tokens - image_tokens) + (
+            usage.total_thought_tokens or 0
+        )
+        return cost_from_usage(
+            spec,
+            prompt_tokens=usage.total_input_tokens or 0,
+            image_output_tokens=image_tokens,
+            other_output_tokens=other_tokens,
         )
 
     @staticmethod

@@ -2,7 +2,7 @@
 
 [🇬🇧 English](../README.md) · [🇨🇿 Čeština](../README.cs.md) · [🇪🇸 Español](README.es.md) · [🇧🇷 Português](README.pt-BR.md) · **🇩🇪 Deutsch** · [🇫🇷 Français](README.fr.md) · [🇨🇳 简体中文](README.zh-CN.md) · [🇯🇵 日本語](README.ja.md) · [🇸🇪 Svenska](README.sv.md) · [🇳🇴 Norsk](README.nb.md) · [🇩🇰 Dansk](README.da.md)
 
-CLI zum Generieren von Bildern mit Googles **Nano-Banana**-Modellen: Nano Banana 2.1 (Standard), Nano Banana Pro und Nano Banana 2 Lite. Ein einzelnes Bild oder ein ganzer Stapel, mit Referenzbildern und Bildanalyse. Gebaut, damit es ein Mensch genauso bedienen kann wie ein KI-Agent à la Claude Code.
+CLI zum Generieren von Bildern mit Googles **Nano-Banana**-Modellen: Nano Banana 2.1 (Standard), Nano Banana 3, Nano Banana Pro und Nano Banana 2 Lite. Ein einzelnes Bild oder ein ganzer Stapel, mit Referenzbildern, bearbeitbarem SVG in Ebenen (`-m 3 --svg`) und Bildanalyse. Gebaut, damit es ein Mensch genauso bedienen kann wie ein KI-Agent à la Claude Code.
 
 Zu jedem Bild siehst du, was es tatsächlich gekostet hat, berechnet aus den Tokens, die Google abgerechnet hat. Dazu gibt es einen Skill für Claude Code: Dein Agent kennt damit Preise, Formate, Prompting-Regeln und weiß, was das Modell kann und was nicht.
 
@@ -10,7 +10,7 @@ Autor: [Jindřich Fáborský](https://www.faborsky.com)
 
 ## Was es kann
 
-- `generate`: ein Bild aus einem Prompt. Das Modell wählst du mit einem Flag (`-m 2.1` / `pro` / `lite`), auf 2.1 auch Panoramen in `8:1` und `4:1`.
+- `generate`: ein Bild aus einem Prompt. Das Modell wählst du mit einem Flag (`-m 2.1` / `3` / `pro` / `lite`), auf 2.1 auch Panoramen in `8:1` und `4:1`.
 - `batch`: mehrere Bilder aus einer JSON-Jobdatei, am Ende mit den Gesamtkosten.
 - `validate`: prüft die Jobdatei offline und kostenlos, bevor ein großer Stapel startet.
 - `describe`: analysiert ein vorhandenes Bild und liefert einen wiederverwendbaren Prompt.
